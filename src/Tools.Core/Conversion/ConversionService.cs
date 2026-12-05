@@ -14,7 +14,7 @@ public sealed record ConversionResult(string Source, string? Output, string? Err
 public sealed class ConversionService(RoutePlanner planner)
 {
     public async Task<ConversionResult> ConvertAsync(string source, string targetFormat, string? outputFolder = null,
-        CancellationToken cancellationToken = default)
+        ConversionOptions? options = null, CancellationToken cancellationToken = default)
     {
         if (!File.Exists(source))
             return new(source, null, "The file doesn't exist.");
@@ -42,7 +42,7 @@ public sealed class ConversionService(RoutePlanner planner)
                 var last = i == route.Steps.Count - 1;
                 var ext = FormatRegistry.FindById(step.To)?.Extensions[0] ?? step.To;
                 var outPath = last ? finalPath + ".part" : Path.Combine(workDir, $"step{i}.{ext}");
-                await step.Converter.ConvertAsync(new ConversionStep(current, step.From, step.To, outPath), cancellationToken);
+                await step.Converter.ConvertAsync(new ConversionStep(current, step.From, step.To, outPath, options), cancellationToken);
                 current = outPath;
             }
             File.Move(current, finalPath);

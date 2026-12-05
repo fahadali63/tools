@@ -27,7 +27,7 @@ public sealed class SkiaImageConverter : IConverter
         using var source = step.To == "jpg" ? Flatten(bitmap) : bitmap.Copy();
         var format = step.To switch { "jpg" => SKEncodedImageFormat.Jpeg, "webp" => SKEncodedImageFormat.Webp, _ => SKEncodedImageFormat.Png };
         using var image = SKImage.FromBitmap(source);
-        using var data = image.Encode(format, 90) ?? throw new InvalidOperationException("The image couldn't be written.");
+        using var data = image.Encode(format, Math.Clamp(step.Settings.ImageQuality, 1, 100)) ?? throw new InvalidOperationException("The image couldn't be written.");
         using var output = File.Create(step.OutputPath);
         data.SaveTo(output);
     }, cancellationToken);
