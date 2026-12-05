@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Tools.Core/Tools.Core.csproj" />
+  <Project Path="src/Tools.Engines/Tools.Engines.csproj" />
+  <Project Path="src/Tools.Cli/Tools.Cli.csproj" />
+  <Project Path="tests/Tools.Core.Tests/Tools.Core.Tests.csproj" />
+</Solution>
