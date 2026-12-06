@@ -35,9 +35,6 @@ public class WebAndFileToolsTests : IDisposable
         "og-image-maker", "pattern-generator", "background-generator", "pdf-annotate", "pdf-editor", "pdf-presentation", "pdf-studio", "pdf-viewer",
         "phone-mockup", "photo-editor", "pixel-art-maker", "pomodoro-timer", "screen-recorder", "screenshot-studio", "signature-extractor",
         "social-image-maker", "stopwatch", "timer", "voice-recorder", "webcam-photo", "webcam-recorder", "windows-window-frame", "batch-images",
-        // business documents: next batch
-        "bill-generator", "credit-note", "expense-report", "invoice-generator", "invoice-hours", "packing-slip", "proforma-invoice",
-        "purchase-order", "quote-generator", "receipt-generator",
         // need LibreOffice, an AI model or an SVG renderer
         "docx-to-pdf", "html-to-pdf", "pptx-to-pdf", "remove-background", "svg-to-png", "svg-inspector", "svg-optimizer", "svg-tools",
     ];
@@ -219,5 +216,32 @@ public class WebAndFileToolsTests : IDisposable
         var pdf = (await Run("images-to-pdf", files: [png, jpg])).Files[0];
         Assert.Equal("pdf", FileTools.Detect(pdf).Extension);
         Assert.Contains("2", (await Run("pdf-page-counter", files: [pdf])).Text);
+    }
+
+    [Fact]
+    public async Task Business_documents_are_written_as_pdfs()
+    {
+        var lines = DocumentTools.Lines("Website design | 1 | 1,500\nHosting (12 months), 12, 10.50\nLogo\t250", "item");
+        Assert.Equal(new double[] { 1500, 126, 250 }, lines.Select(l => l.Amount));
+        var t = DocumentTools.Sum(lines, discountPct: 10, taxPct: 5, shipping: 20, paid: 100);
+        Assert.Equal((1876, 187.6, 84.42, 1792.82, 1692.82), (t.Subtotal, t.Discount, t.Tax, t.Total, t.Due));
+        Assert.Throws<ToolException>(() => DocumentTools.Lines("Thing | 1 | lots", "item"));
+
+        foreach (var kind in DocumentTools.Kinds)
+        {
+            var text = kind.Columns switch
+            {
+                "hours" => "2026-12-01 | Design review | 2.5",
+                "expense" => "2026-12-01 | Train ticket | Travel | 42.10",
+                "ship" => "Blue mug | 4",
+                _ => string.Join("\n", Enumerable.Range(1, 60).Select(i => $"Item {i} with a fairly long description that needs to wrap onto a second line | {i} | 9.99")),
+            };
+            var result = await Run(kind.Id, text, values: [("tax", "8"), ("notes", "Bank: 1234\\nThank you")]);
+            Assert.Equal("pdf", FileTools.Detect(result.Files[0]).Extension);
+            Assert.Contains("saved", result.Text);
+        }
+        var big = (await Run("invoice-generator", string.Join("\n", Enumerable.Range(1, 60).Select(i => $"Item {i} | 1 | 1")))).Files[0];
+        Assert.Contains("2", (await Run("pdf-page-counter", files: [big])).Text);
+        await Assert.ThrowsAsync<ToolException>(() => _catalog.Get("invoice-generator").RunAsync(new ToolRequest("x | 1 | 2")));
     }
 }

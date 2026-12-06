@@ -32,6 +32,7 @@ public static class EngineRegistry
             .Concat(Toolkit.QrTools.All())
             .Concat(Toolkit.WebTools.All())
             .Concat(Toolkit.FileTools.All())
+            .Concat(Toolkit.DocumentTools.All())
             .Concat(Toolkit.MediaTools.All(() => optionalEngines?.ExecutablePath(FfmpegConverter.EngineId)))));
 
     /// <summary>Names from JellyKit that point at a tool this app already has under another id.</summary>
