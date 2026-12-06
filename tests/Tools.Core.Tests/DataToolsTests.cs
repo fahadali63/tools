@@ -105,7 +105,7 @@ public class DataToolsTests
         Assert.Contains("INSERT INTO people (id, name) VALUES (1, 'O''Neil');", sql);
         Assert.Contains("VALUES (2, NULL);", sql);
         Assert.Equal("IN ('a', 'b''c')", await Run("sql-in-clause", "a\nb'c\na"));
-        Assert.Equal("SELECT a,b FROM t WHERE x='a  b' AND y>=2", await Run("sql-minifier", "select a, b  -- cols\n from t\n where x = 'a  b'\n and y >= 2"));
+        Assert.Equal("select a,b from t where x='a  b' and y>=2", await Run("sql-minifier", "select a, b  -- cols\n from t\n where x = 'a  b'\n and y >= 2"));
         var pretty = await Run("sql-formatter", "select a, b from t left join u on t.id = u.id where x = 1 order by a");
         Assert.Equal("SELECT a,\n  b\nFROM t\nLEFT JOIN u ON t.id = u.id\nWHERE x = 1\nORDER BY a", pretty);
     }

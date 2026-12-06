@@ -134,6 +134,7 @@ public static class DataTools
         var opts = new JsonSerializerOptions(Relaxed)
         {
             WriteIndented = true,
+            NewLine = "\n",
             IndentCharacter = indent == "tab" ? '\t' : ' ',
             IndentSize = indent switch { "tab" => 1, "4" => 4, _ => 2 },
         };
@@ -509,8 +510,8 @@ public sealed class Table(List<string> header, List<List<string>> rows)
         for (var n = 0; n < all.Count; n++)
         {
             var cells = all[n].Select((c, i) => c.PadRight(widths[i]));
-            sb.AppendLine(style == "markdown" ? "| " + string.Join(" | ", cells) + " |" : string.Join("  ", cells).TrimEnd());
-            if (n == 0) sb.AppendLine(style == "markdown" ? "| " + string.Join(" | ", widths.Select(w => new string('-', w))) + " |" : string.Join("  ", widths.Select(w => new string('-', w))));
+            sb.Append(style == "markdown" ? "| " + string.Join(" | ", cells) + " |" : string.Join("  ", cells).TrimEnd()).Append('\n');
+            if (n == 0) sb.Append(style == "markdown" ? "| " + string.Join(" | ", widths.Select(w => new string('-', w))) + " |" : string.Join("  ", widths.Select(w => new string('-', w)))).Append('\n');
         }
         return sb.ToString().TrimEnd();
     }
@@ -729,8 +730,8 @@ public static class Diff
         while (x < n || y < m)
         {
             if (x < n && y < m && key(a[start + x]) == key(b[start + y])) { result.Add(new(' ', a[start + x], start + x + 1, start + y + 1)); x++; y++; }
-            else if (y < m && (x == n || lcs[x, y + 1] >= lcs[x + 1, y])) { result.Add(new('+', b[start + y], 0, start + y + 1)); y++; }
-            else { result.Add(new('-', a[start + x], start + x + 1, 0)); x++; }
+            else if (x < n && (y == m || lcs[x + 1, y] >= lcs[x, y + 1])) { result.Add(new('-', a[start + x], start + x + 1, 0)); x++; }
+            else { result.Add(new('+', b[start + y], 0, start + y + 1)); y++; }
         }
         for (var k = 0; k < a.Count - endA; k++) result.Add(new(' ', a[endA + k], endA + k + 1, endB + k + 1));
         return result;
