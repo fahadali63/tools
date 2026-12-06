@@ -13,6 +13,8 @@ public enum ToolInput
     File,
     /// <summary>One or more files, handled together (merge, stitch, join).</summary>
     Files,
+    /// <summary>Files and folders; folders are read with everything inside them.</summary>
+    Folder,
 }
 
 public enum ParamType { Text, Number, Bool, Choice }

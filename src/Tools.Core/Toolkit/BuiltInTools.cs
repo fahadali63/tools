@@ -13,5 +13,6 @@ public static class BuiltInTools
             .Concat(UnitTools.All())
             .Concat(DateTools.All())
             .Concat(NetTools.All())
-            .Concat(DevTools.All());
+            .Concat(DevTools.All())
+            .Concat(ColorTools.All());
 }

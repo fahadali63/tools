@@ -223,6 +223,28 @@ public static partial class MediaTools
         var factor = new ToolParam("factor", "Speed (0.5 = half, 2 = double)", ParamType.Number, "1.5", Min: 0.25, Max: 4);
         var bitrate = new ToolParam("bitrate", "Quality (kb/s, for MP3, M4A, OGG, Opus)", ParamType.Choice, "192", ["96", "128", "192", "256", "320"]);
 
+        // AVIF: Skia reads it where the platform build includes the decoder; otherwise FFmpeg does.
+        foreach (var to in new[] { "jpg", "png" })
+            yield return new FileTool($"avif-to-{to}", $"AVIF to {to.ToUpperInvariant()}", ImageTools.Category, ToolInput.Files, async (r, a, ct) =>
+            {
+                var outputs = new List<string>();
+                foreach (var file in r.InputFiles)
+                {
+                    var path = SecurityTools.Output(file, r.OutputFolder, $"{Path.GetFileNameWithoutExtension(file)}.{to}");
+                    try
+                    {
+                        using var source = Img.Load(file);
+                        await File.WriteAllBytesAsync(path, Img.Encode(source, to, a.Int("quality")), ct);
+                    }
+                    catch (ToolException) when (ff.IsInstalled)
+                    {
+                        await ff.RunAsync(["-i", file, "-frames:v", "1", .. (to == "jpg" ? new[] { "-q:v", "2" } : []), path], path, ct);
+                    }
+                    outputs.Add(path);
+                }
+                return new ToolResult(null, outputs);
+            }, new ToolParam("quality", "Quality", ParamType.Number, "90", Min: 1, Max: 100));
+
         // ---------- audio ----------
         foreach (var (id, category) in new[] { ("audio-trimmer", AudioCategory), ("video-trim", VideoCategory) })
             yield return Each(ff, id, category == AudioCategory ? "Trim audio" : "Trim video", category, "trimmed", j => Trim(j), start, end);

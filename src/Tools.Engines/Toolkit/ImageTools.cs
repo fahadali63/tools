@@ -189,6 +189,20 @@ public static class ImageTools
         yield return Edit("remove-metadata", "Remove metadata", "clean", (b, _) => b.Copy());
         yield return Edit("image-convert", "Convert image", "converted", (b, _) => b.Copy());
         yield return Edit("batch-convert", "Batch convert", "converted", (b, _) => b.Copy());
+        foreach (var (from, to) in new[] { ("jpg", "png"), ("jpg", "webp"), ("png", "jpg"), ("png", "webp"), ("webp", "jpg"), ("webp", "png"), ("bmp", "png"), ("bmp", "jpg") })
+            yield return new FileTool($"{from}-to-{to}", $"{from.ToUpperInvariant()} to {to.ToUpperInvariant()}", Category, ToolInput.Files, (r, a, ct) => Task.Run(() =>
+            {
+                var outputs = new List<string>();
+                foreach (var file in r.InputFiles)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    using var source = Img.Load(file);
+                    var path = SecurityTools.Output(file, r.OutputFolder, $"{Path.GetFileNameWithoutExtension(file)}.{to}");
+                    File.WriteAllBytes(path, Img.Encode(source, to, a.Int("quality")));
+                    outputs.Add(path);
+                }
+                return new ToolResult(null, outputs);
+            }, ct), Quality());
         yield return new FileTool("image-to-base64", "Image to Base64", Category, ToolInput.File, (r, a, _) =>
         {
             var bytes = File.ReadAllBytes(r.InputFiles[0]);

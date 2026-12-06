@@ -31,5 +31,7 @@ public static class EngineRegistry
             .Concat(Toolkit.ImageTools.All())
             .Concat(Toolkit.PdfPageTools.All())
             .Concat(Toolkit.QrTools.All())
+            .Concat(Toolkit.WebTools.All())
+            .Concat(Toolkit.FileTools.All())
             .Concat(Toolkit.MediaTools.All(() => optionalEngines?.ExecutablePath(FfmpegConverter.EngineId))));
 }
