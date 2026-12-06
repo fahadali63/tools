@@ -7,5 +7,7 @@ public static class BuiltInTools
         TextTools.All()
             .Concat(EncodingTools.All())
             .Concat(GeneratorTools.All())
-            .Concat(SecurityTools.All());
+            .Concat(SecurityTools.All())
+            .Concat(MathTools.All())
+            .Concat(MoneyTools.All());
 }
