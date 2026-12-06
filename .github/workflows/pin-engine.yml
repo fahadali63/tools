@@ -1,0 +1,27 @@
+name: Pin engine download
+
+# Run by hand with a download link. Prints the SHA-256, the size and what is inside,
+# which is what engines.json needs. Nothing is committed.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Download link (zip or tar.gz)
+        required: true
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and hash
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          curl -fsSL --retry 3 -o engine.bin "$URL"
+          echo "SHA256 $(sha256sum engine.bin | cut -d' ' -f1)"
+          echo "SIZE $(stat -c %s engine.bin)"
+          case "$URL" in
+            *.zip) unzip -l engine.bin | grep -Ei '(ffmpeg|ffprobe|pandoc|tesseract|soffice)(\.exe|\.com)?$' | head -20 ;;
+            *.tar.gz|*.tgz) tar -tzf engine.bin | grep -Ei '(ffmpeg|ffprobe|pandoc|tesseract|soffice)$' | head -20 ;;
+            *.tar.xz) tar -tJf engine.bin | grep -Ei '(ffmpeg|ffprobe|pandoc|tesseract|soffice)$' | head -20 ;;
+          esac
