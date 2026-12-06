@@ -402,7 +402,7 @@ public static partial class MediaTools
             {
                 var p = aspect.Split(':');
                 var ratio = double.Parse(p[0], CultureInfo.InvariantCulture) / double.Parse(p[1], CultureInfo.InvariantCulture);
-                (cw, ch) = w / (double)h > ratio ? (h * ratio, h) : (w, w / ratio);
+                (cw, ch) = w / (double)h > ratio ? (h * ratio, (double)h) : ((double)w, w / ratio);
             }
             else
             {
