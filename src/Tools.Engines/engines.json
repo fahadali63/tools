@@ -3,10 +3,17 @@
     {
       "id": "ffmpeg",
       "name": "FFmpeg",
-      "version": "PIN",
-      "license": "LGPL 2.1+ or GPL, depends on the build",
+      "version": "9.1",
+      "license": "GPL 3.0 (gyan.dev essentials build). Source: https://github.com/FFmpeg/FFmpeg",
       "description": "Audio and video conversion.",
-      "downloads": {}
+      "downloads": {
+        "win-x64": {
+          "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+          "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+          "sizeBytes": 119467219,
+          "executable": "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe"
+        }
+      }
     },
     {
       "id": "libreoffice",
@@ -19,10 +26,17 @@
     {
       "id": "pandoc",
       "name": "Pandoc",
-      "version": "PIN",
+      "version": "3.14",
       "license": "GPL 2.0+",
       "description": "Markdown, HTML, DOCX, ODT and EPUB into each other.",
-      "downloads": {}
+      "downloads": {
+        "win-x64": {
+          "url": "https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-windows-x86_64.zip",
+          "sha256": "0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b",
+          "sizeBytes": 43614099,
+          "executable": "pandoc-3.14/pandoc.exe"
+        }
+      }
     },
     {
       "id": "tesseract",
