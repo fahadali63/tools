@@ -1,3 +1,4 @@
+using Tools.Core.Toolkit;
 using Tools.Core.Conversion;
 using Tools.Core.Engines;
 using Tools.Core.Storage;
@@ -28,6 +29,7 @@ public sealed class ToolsHost : IAsyncDisposable
     public IReadOnlyList<IConverter> Converters { get; private set; } = [];
     public RoutePlanner Planner { get; private set; } = null!;
     public ConversionService Service { get; private set; } = null!;
+    public ToolCatalog Tools { get; private set; } = null!;
     public JobQueue Queue { get; } = null!;
 
     /// <summary>Creates the host on <paramref name="dataFolder"/>, or the usual per-user folder.</summary>
@@ -40,6 +42,7 @@ public sealed class ToolsHost : IAsyncDisposable
         Converters = EngineRegistry.CreateAll(Engines);
         Planner = new RoutePlanner(Converters);
         Service = new ConversionService(Planner);
+        Tools = EngineRegistry.CreateTools(Engines);
         if (Queue is { } queue) queue.Service = Service;
     }
 

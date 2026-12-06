@@ -1,5 +1,6 @@
 using Tools.Core.Conversion;
 using Tools.Core.Engines;
+using Tools.Core.Toolkit;
 
 namespace Tools.Engines;
 
@@ -22,4 +23,8 @@ public static class EngineRegistry
     ];
 
     public static IJobTools CreateJobTools() => new JobTools();
+
+    /// <summary>Every named tool (the JellyKit-style list). Media tools show up only once FFmpeg is installed.</summary>
+    public static ToolCatalog CreateTools(EngineStore? optionalEngines = null) =>
+        new(BuiltInTools.All());
 }

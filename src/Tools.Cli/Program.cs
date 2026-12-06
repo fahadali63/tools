@@ -1,3 +1,4 @@
+using Tools.Core.Toolkit;
 using Tools.Core.Conversion;
 using Tools.Core.Formats;
 using Tools.Core.Presets;
@@ -18,6 +19,9 @@ if (args.Length == 0 || args[0] is "help" or "-h" or "--help")
         tools formats <format>                      What a format can become now
         tools engines [list | install <id> | remove <id>]
         tools watch <folder> <format>               Convert new files until Ctrl+C
+        tools tools [search words]                  List the tools
+        tools tool <id> [files...] [--text T] [--<option> value...]
+                                                    Run one tool. Text can also come from stdin.
         """);
     return 0;
 }
@@ -77,6 +81,17 @@ try
         case "engines":
             return await Engines(positional);
 
+        case "tools":
+            foreach (var group in (positional.Count == 0 ? host.Tools.All : host.Tools.Search(string.Join(' ', positional))).GroupBy(t => t.Category))
+            {
+                Console.WriteLine(group.Key);
+                foreach (var t in group) Console.WriteLine($"  {t.Id,-28} {t.Name}");
+            }
+            return 0;
+
+        case "tool" when positional.Count >= 1:
+            return await RunTool(positional[0], positional.Skip(1).ToList());
+
         case "watch" when positional.Count == 2:
         {
             var rule = new WatchRule { Folder = positional[0] };
@@ -91,7 +106,7 @@ try
         }
     }
 }
-catch (Exception ex) when (ex is IOException or FormatException or InvalidDataException or ArgumentException)
+catch (Exception ex) when (ex is ToolException or IOException or FormatException or InvalidDataException or ArgumentException)
 {
     Console.Error.WriteLine(ex.Message);
     return 1;
@@ -113,6 +128,26 @@ async Task<int> RunJob(Preset preset, IReadOnlyList<string> files)
     await job.Completion;
     Print(job);
     return job.State == JobState.Completed ? 0 : 1;
+}
+
+async Task<int> RunTool(string id, List<string> files)
+{
+    var tool = host.Tools.Get(id);
+    if (options.Count == 0 && files.Count == 0 && tool.Input == ToolInput.Text && !Console.IsInputRedirected)
+    {
+        Console.WriteLine($"{tool.Name} ({tool.Category})");
+        foreach (var p in tool.Params)
+            Console.WriteLine($"  --{p.Name,-18} {p.Label}" + (p.Choices is { } c ? $" [{string.Join("|", c)}]" : "") + (p.Default is { } d ? $" (default {d})" : ""));
+        return 0;
+    }
+    var text = Opt("text") ?? (tool.Input == ToolInput.Text && Console.IsInputRedirected ? await Console.In.ReadToEndAsync() : null);
+    var values = options.Where(kv => kv.Key is not ("text" or "out")).ToDictionary(kv => kv.Key, kv => kv.Value);
+    using var cts = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+    var result = await tool.RunAsync(new ToolRequest(text, files.Select(Path.GetFullPath).ToList(), values, outDir), cts.Token);
+    if (result.Text != null) Console.WriteLine(result.Text);
+    foreach (var f in result.Files) Console.WriteLine(f);
+    return 0;
 }
 
 static void Print(ConversionJob job)

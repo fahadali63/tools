@@ -19,9 +19,10 @@ public static class OutputPathResolver
         var dir = folder ?? Path.GetDirectoryName(Path.GetFullPath(sourcePath)) ?? ".";
         var ext = extension.TrimStart('.');
 
-        var candidate = Path.Combine(dir, $"{name}.{ext}");
+        var dot = ext.Length > 0 ? "." + ext : "";
+        var candidate = Path.Combine(dir, name + dot);
         for (var n = 2; exists(candidate) || SamePath(candidate, sourcePath); n++)
-            candidate = Path.Combine(dir, $"{name} ({n}).{ext}");
+            candidate = Path.Combine(dir, $"{name} ({n}){dot}");
         return candidate;
     }
 
