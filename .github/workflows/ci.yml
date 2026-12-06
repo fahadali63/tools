@@ -10,5 +10,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: FFmpeg for the media tool tests
+        shell: pwsh
+        run: if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
       - run: dotnet build Tools.slnx -c Release
       - run: dotnet test Tools.slnx -c Release --no-build

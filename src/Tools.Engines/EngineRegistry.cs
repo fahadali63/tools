@@ -24,10 +24,11 @@ public static class EngineRegistry
 
     public static IJobTools CreateJobTools() => new JobTools();
 
-    /// <summary>Every named tool (the JellyKit-style list). Media tools show up only once FFmpeg is installed.</summary>
+    /// <summary>Every named tool (the JellyKit-style list). Audio and video tools are always listed; until FFmpeg is installed they say so.</summary>
     public static ToolCatalog CreateTools(EngineStore? optionalEngines = null) =>
         new(BuiltInTools.All()
             .Concat(Toolkit.DataTools.All())
             .Concat(Toolkit.ImageTools.All())
-            .Concat(Toolkit.PdfPageTools.All()));
+            .Concat(Toolkit.PdfPageTools.All())
+            .Concat(Toolkit.MediaTools.All(() => optionalEngines?.ExecutablePath(FfmpegConverter.EngineId))));
 }
