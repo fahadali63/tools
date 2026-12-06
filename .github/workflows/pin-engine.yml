@@ -1,27 +1,54 @@
 name: Pin engine download
 
-# Run by hand with a download link. Prints the SHA-256, the size and what is inside,
-# which is what engines.json needs. Nothing is committed.
+# Run by hand with a download link. Prints the SHA-256, the size and where the program ends up,
+# which is what engines.json needs. Installers (msi, exe) are run the way the app runs them.
+# Nothing is committed.
 on:
   workflow_dispatch:
     inputs:
       url:
-        description: Download link (zip or tar.gz)
+        description: Download link (zip, msi or exe)
         required: true
+      kind:
+        description: zip, msi or exe
+        required: false
+        default: zip
+      arguments:
+        description: Installer arguments for exe ({dir} is the target folder)
+        required: false
+        default: ""
 
 jobs:
   pin:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
-      - name: Download and hash
+      - name: Download, hash and look inside
+        shell: pwsh
         env:
           URL: ${{ inputs.url }}
+          KIND: ${{ inputs.kind }}
+          ARGS: ${{ inputs.arguments }}
         run: |
-          curl -fsSL --retry 3 -o engine.bin "$URL"
-          echo "SHA256 $(sha256sum engine.bin | cut -d' ' -f1)"
-          echo "SIZE $(stat -c %s engine.bin)"
-          case "$URL" in
-            *.zip) unzip -l engine.bin | grep -Ei '(ffmpeg|ffprobe|pandoc|tesseract|soffice)(\.exe|\.com)?$' | head -20 ;;
-            *.tar.gz|*.tgz) tar -tzf engine.bin | grep -Ei '(ffmpeg|ffprobe|pandoc|tesseract|soffice)$' | head -20 ;;
-            *.tar.xz) tar -tJf engine.bin | grep -Ei '(ffmpeg|ffprobe|pandoc|tesseract|soffice)$' | head -20 ;;
-          esac
+          $ErrorActionPreference = 'Stop'
+          $file = Join-Path $env:RUNNER_TEMP ("engine." + $env:KIND)
+          Invoke-WebRequest -Uri $env:URL -OutFile $file -UseBasicParsing
+          "SHA256 " + (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          "SIZE " + (Get-Item $file).Length
+          $dir = Join-Path $env:RUNNER_TEMP "engine-dir"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          switch ($env:KIND) {
+            'zip' { Expand-Archive $file $dir }
+            'msi' {
+              $p = Start-Process msiexec.exe -ArgumentList @('/a', "`"$file`"", '/qn', "TARGETDIR=`"$dir`"") -Wait -PassThru
+              "MSIEXEC EXIT $($p.ExitCode)"
+            }
+            'exe' {
+              $p = Start-Process $file -ArgumentList ($env:ARGS -replace '\{dir\}', $dir) -Wait -PassThru
+              "INSTALLER EXIT $($p.ExitCode)"
+            }
+          }
+          Get-ChildItem $dir -Recurse -File -Include ffmpeg.exe,ffprobe.exe,pandoc.exe,tesseract.exe,soffice.exe,soffice.com |
+            ForEach-Object { "EXECUTABLE " + $_.FullName.Substring($dir.Length + 1).Replace('\', '/') }
+          "UNPACKED " + ((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum)
+          Get-ChildItem $dir | Select-Object -First 10 | ForEach-Object { "TOP " + $_.Name }
+          if (Test-Path "$dir/tessdata") { Get-ChildItem "$dir/tessdata" -Filter *.traineddata | ForEach-Object { "TESSDATA " + $_.Name } }
