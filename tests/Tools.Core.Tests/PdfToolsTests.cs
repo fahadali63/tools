@@ -46,27 +46,27 @@ public class PdfToolsTests : IDisposable
     public void Merge_adds_up_the_pages_in_order()
     {
         var merged = Path.Combine(_dir, "merged.pdf");
-        PdfSharpTools.Merge([MakePdf("a.pdf", 2), MakePdf("b.pdf", 3)], merged);
-        Assert.Equal(5, PdfSharpTools.PageCount(merged));
+        PdfTools.Merge([MakePdf("a.pdf", 2), MakePdf("b.pdf", 3)], merged);
+        Assert.Equal(5, PdfTools.PageCount(merged));
     }
 
     [Fact]
     public void Extract_keeps_only_the_chosen_pages()
     {
         var output = Path.Combine(_dir, "some.pdf");
-        PdfSharpTools.ExtractPages(MakePdf("src.pdf", 6), output, "2-3,6");
-        Assert.Equal(3, PdfSharpTools.PageCount(output));
+        PdfTools.ExtractPages(MakePdf("src.pdf", 6), output, "2-3,6");
+        Assert.Equal(3, PdfTools.PageCount(output));
     }
 
     [Fact]
     public void Split_makes_parts_and_never_overwrites()
     {
         var source = MakePdf("book.pdf", 5);
-        var parts = PdfSharpTools.Split(source, 2);
-        Assert.Equal([2, 2, 1], parts.Select(PdfSharpTools.PageCount));
+        var parts = PdfTools.Split(source, 2);
+        Assert.Equal([2, 2, 1], parts.Select(PdfTools.PageCount));
         Assert.All(parts, p => Assert.StartsWith("book_part", Path.GetFileName(p)));
 
-        var again = PdfSharpTools.Split(source, 2);
+        var again = PdfTools.Split(source, 2);
         Assert.Empty(again.Intersect(parts));
     }
 }

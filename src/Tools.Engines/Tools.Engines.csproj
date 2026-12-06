@@ -6,7 +6,6 @@
     <ProjectReference Include="..\Tools.Core\Tools.Core.csproj" />
     <PackageReference Include="SkiaSharp" Version="4.150.1" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.150.1" />
-    <PackageReference Include="PDFsharp" Version="6.*" />
     <PackageReference Include="Markdig" Version="0.*" />
     <PackageReference Include="YamlDotNet" Version="16.*" />
     <PackageReference Include="PdfPig" Version="0.1.*" />
