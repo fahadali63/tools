@@ -3,5 +3,9 @@
     <ProjectReference Include="..\Tools.Core\Tools.Core.csproj" />
     <PackageReference Include="SkiaSharp" Version="3.119.0" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.0" />
+    <PackageReference Include="Markdig" Version="0.*" />
+    <PackageReference Include="YamlDotNet" Version="16.*" />
+    <PackageReference Include="PdfPig" Version="0.1.*" />
+    <PackageReference Include="PDFtoImage" Version="5.*" />
   </ItemGroup>
 </Project>

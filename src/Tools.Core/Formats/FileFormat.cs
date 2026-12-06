@@ -15,6 +15,13 @@ public static class FormatRegistry
         new("webp", "WEBP", FormatCategory.Image, ["webp"]),
         new("bmp", "BMP", FormatCategory.Image, ["bmp"]),
         new("gif", "GIF", FormatCategory.Image, ["gif"], Writable: false),
+        new("pdf", "PDF", FormatCategory.Document, ["pdf"]),
+        new("txt", "TXT", FormatCategory.Document, ["txt", "text", "log"]),
+        new("md", "Markdown", FormatCategory.Document, ["md", "markdown"]),
+        new("html", "HTML", FormatCategory.Document, ["html", "htm"]),
+        new("json", "JSON", FormatCategory.Data, ["json"]),
+        new("yaml", "YAML", FormatCategory.Data, ["yaml", "yml"]),
+        new("csv", "CSV", FormatCategory.Data, ["csv"]),
     ];
 
     private static readonly Dictionary<string, FileFormat> ById =
