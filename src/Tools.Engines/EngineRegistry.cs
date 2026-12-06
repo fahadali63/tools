@@ -28,5 +28,6 @@ public static class EngineRegistry
     public static ToolCatalog CreateTools(EngineStore? optionalEngines = null) =>
         new(BuiltInTools.All()
             .Concat(Toolkit.DataTools.All())
-            .Concat(Toolkit.ImageTools.All()));
+            .Concat(Toolkit.ImageTools.All())
+            .Concat(Toolkit.PdfPageTools.All()));
 }

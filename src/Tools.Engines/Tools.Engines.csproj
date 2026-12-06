@@ -12,5 +12,9 @@
     <PackageReference Include="YamlDotNet" Version="16.*" />
     <PackageReference Include="PdfPig" Version="0.1.*" />
     <PackageReference Include="PDFtoImage" Version="5.*" />
+    <!-- PdfSharpCore (MIT) edits PDFs in place: rotate, protect, unlock, stamp, n-up. Its image code is never used;
+         ImageSharp is pinned to the last Apache-2.0 line so the old 1.0 build it asks for is not shipped. -->
+    <PackageReference Include="PdfSharpCore" Version="1.3.67" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />
   </ItemGroup>
 </Project>
