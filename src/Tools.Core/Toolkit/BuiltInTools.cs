@@ -9,5 +9,9 @@ public static class BuiltInTools
             .Concat(GeneratorTools.All())
             .Concat(SecurityTools.All())
             .Concat(MathTools.All())
-            .Concat(MoneyTools.All());
+            .Concat(MoneyTools.All())
+            .Concat(UnitTools.All())
+            .Concat(DateTools.All())
+            .Concat(NetTools.All())
+            .Concat(DevTools.All());
 }
