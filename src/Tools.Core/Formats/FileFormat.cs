@@ -22,6 +22,16 @@ public static class FormatRegistry
         new("json", "JSON", FormatCategory.Data, ["json"]),
         new("yaml", "YAML", FormatCategory.Data, ["yaml", "yml"]),
         new("csv", "CSV", FormatCategory.Data, ["csv"]),
+        new("mp4", "MP4", FormatCategory.Video, ["mp4", "m4v"]),
+        new("mkv", "MKV", FormatCategory.Video, ["mkv"]),
+        new("webm", "WEBM", FormatCategory.Video, ["webm"]),
+        new("mov", "MOV", FormatCategory.Video, ["mov"]),
+        new("avi", "AVI", FormatCategory.Video, ["avi"]),
+        new("mp3", "MP3", FormatCategory.Audio, ["mp3"]),
+        new("wav", "WAV", FormatCategory.Audio, ["wav"]),
+        new("flac", "FLAC", FormatCategory.Audio, ["flac"]),
+        new("m4a", "M4A", FormatCategory.Audio, ["m4a"]),
+        new("ogg", "OGG", FormatCategory.Audio, ["ogg", "oga"]),
     ];
 
     private static readonly Dictionary<string, FileFormat> ById =

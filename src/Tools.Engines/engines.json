@@ -1,0 +1,12 @@
+{
+  "engines": [
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg",
+      "version": "pin-before-release",
+      "license": "LGPL/GPL, depends on the build",
+      "description": "Audio and video conversion.",
+      "downloads": {}
+    }
+  ]
+}
