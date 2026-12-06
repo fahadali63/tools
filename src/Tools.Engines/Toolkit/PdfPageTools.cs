@@ -259,7 +259,18 @@ public static class PdfPageTools
     {
         try
         {
-            return password.Length > 0 ? PdfReader.Open(path, password, mode) : PdfReader.Open(path, mode);
+            if (password.Length == 0) return PdfReader.Open(path, mode);
+            try { return PdfReader.Open(path, password, mode); }
+            catch (Exception) when (mode == OpenMode.Modify)
+            {
+                // The password to open is enough to read the pages; PdfSharpCore only edits in place with the owner password.
+                // Copy the pages into a fresh document instead, like any viewer that can print or save a copy.
+                using var source = PdfReader.Open(path, password, OpenMode.Import);
+                var copy = new SharpDocument();
+                copy.Version = Math.Max(copy.Version, source.Version);
+                for (var i = 0; i < source.PageCount; i++) copy.AddPage(source.Pages[i]);
+                return copy;
+            }
         }
         catch (Exception e) when (e is not (OperationCanceledException or ToolException))
         {
@@ -340,6 +351,7 @@ public static class PdfPageTools
     private static ToolResult Split(string file, string? folder, ToolArgs a, CancellationToken ct)
     {
         var mode = a.Choice("mode");
+        if (folder is not null) Directory.CreateDirectory(folder);
         if (mode == "every") return new ToolResult(null, PdfTools.Split(file, a.Int("every"), folder, ct));
         if (mode == "each") return new ToolResult(null, PdfTools.Split(file, 1, folder, ct));
         var parts = a.Text("ranges").Split([';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
