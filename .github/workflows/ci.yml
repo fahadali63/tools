@@ -2,6 +2,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 jobs:
   build-test:
     runs-on: windows-latest
@@ -14,4 +15,51 @@ jobs:
         shell: pwsh
         run: if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
       - run: dotnet build Tools.slnx -c Release
-      - run: dotnet test Tools.slnx -c Release --no-build
+      - run: dotnet test tests/Tools.Core.Tests -c Release --no-build
+
+  windows-app:
+    # The test build for Windows: a portable zip, an installer, and screenshots of every screen.
+    needs: build-test
+    runs-on: windows-latest
+    env:
+      VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish (self-contained, win-x64)
+        run: dotnet publish src/HaloConvert.Desktop/HaloConvert.Desktop.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64 -p:Version=${{ env.VERSION }}
+      - name: Start-up check
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "halo-data"
+          $p = Start-Process publish/win-x64/HaloConvert.exe -PassThru
+          Start-Sleep -Seconds 12
+          if ($p.HasExited) { throw "HaloConvert quit on start (exit code $($p.ExitCode))" }
+          "HaloConvert is running after 12 seconds"
+          Stop-Process -Id $p.Id -Force
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path publish/win-x64/* -DestinationPath "dist/HaloConvert-$env:VERSION-win-x64-portable.zip"
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" "/DSourceDir=..\publish\win-x64" installer\HaloConvert.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+      - name: Screenshots
+        shell: pwsh
+        run: |
+          dotnet run --project tests/HaloConvert.Shots -c Release -- shots (Get-ChildItem tests/HaloConvert.Shots/samples/*.png | ForEach-Object { $_.FullName })
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HaloConvert-${{ env.VERSION }}-windows
+          path: dist/*
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HaloConvert-${{ env.VERSION }}-screenshots
+          path: shots/*.png

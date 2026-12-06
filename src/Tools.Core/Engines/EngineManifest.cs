@@ -12,8 +12,14 @@ public sealed class EngineDownload
 
     public long SizeBytes { get; set; }
 
-    /// <summary>Where the program is inside the archive, e.g. "bin/ffmpeg.exe".</summary>
+    /// <summary>Where the program is inside the archive or install folder, e.g. "bin/ffmpeg.exe".</summary>
     public string Executable { get; set; } = "";
+
+    /// <summary>"zip" (unpacked by the app), "msi" (extracted with an administrative install) or "exe" (a silent installer).</summary>
+    public string Kind { get; set; } = "zip";
+
+    /// <summary>For "exe": the silent-install arguments; {dir} is replaced by the target folder.</summary>
+    public string Arguments { get; set; } = "";
 }
 
 public sealed class EngineEntry

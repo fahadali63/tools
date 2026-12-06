@@ -91,7 +91,8 @@ public class Batch4Tests : IDisposable
         foreach (var (engine, d) in manifest.Engines.SelectMany(e => e.Downloads.Values.Select(d => (e, d))))
         {
             Assert.StartsWith("https://", d.Url);
-            Assert.EndsWith(".zip", d.Url); // the installer unpacks ZIP files
+            Assert.Contains(d.Kind, new[] { "zip", "msi", "exe" });
+            Assert.EndsWith("." + d.Kind, d.Url); // the kind says how the app installs it
             Assert.Matches("^[0-9a-f]{64}$", d.Sha256);
             Assert.NotEqual("PIN", engine.Version);
             Assert.False(string.IsNullOrEmpty(d.Executable), engine.Id);

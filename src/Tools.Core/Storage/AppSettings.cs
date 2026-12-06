@@ -17,6 +17,15 @@ public sealed class AppSettings
 
     public int MaxParallelJobs { get; set; } = 2;
 
+    /// <summary>The app's first-run setup has been finished or skipped.</summary>
+    public bool OnboardingDone { get; set; }
+
+    /// <summary>Open the result's folder when a conversion finishes.</summary>
+    public bool RevealWhenDone { get; set; }
+
+    /// <summary>The quality slice picked when a lossy image format is clicked without choosing a fan-out preset.</summary>
+    public int DefaultImageQuality { get; set; } = 85;
+
     public List<Watching.WatchRule> WatchRules { get; set; } = [];
 }
 
@@ -27,6 +36,11 @@ public sealed class HistoryEntry
     public string? Output { get; set; }
     public string? Error { get; set; }
     public string PresetName { get; set; } = "";
+    /// <summary>What did the work, e.g. "FFmpeg" or "Pandoc + Ghostscript". Empty in older entries.</summary>
+    public string Engine { get; set; } = "";
+    public long DurationMs { get; set; }
+    public long InputBytes { get; set; }
+    public long OutputBytes { get; set; }
 }
 
 public sealed class History

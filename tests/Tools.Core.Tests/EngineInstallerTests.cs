@@ -49,6 +49,45 @@ public class EngineInstallerTests : IDisposable
     }
 
     [Fact]
+    public async Task Runs_an_installer_into_the_engine_folder()
+    {
+        var body = new byte[] { 1, 2, 3 };
+        var (installer, store) = Make(body);
+        var entry = new EngineEntry
+        {
+            Id = "tesseract", Name = "Tesseract", Version = "5",
+            Downloads = { ["test"] = new EngineDownload
+            {
+                Url = "https://example.test/setup.exe", Kind = "exe", Arguments = "/S /D={dir}",
+                Sha256 = Convert.ToHexString(SHA256.HashData(body)), Executable = "tesseract.exe",
+            } },
+        };
+        if (!OperatingSystem.IsWindows())
+        {
+            await Assert.ThrowsAsync<EngineInstallException>(() => installer.InstallAsync(entry, "test"));
+            return;
+        }
+        System.Diagnostics.ProcessStartInfo? ran = null;
+        installer.RunProcess = (info, _) =>
+        {
+            ran = info;
+            var dir = info.Arguments.Split("/D=")[1];
+            File.WriteAllText(Path.Combine(dir, "tesseract.exe"), "fake");
+            return Task.FromResult(0);
+        };
+        await installer.InstallAsync(entry, "test");
+        Assert.NotNull(ran);
+        Assert.EndsWith(".exe", ran!.FileName);
+        Assert.Contains(store.FolderOf("tesseract"), ran.Arguments);
+        Assert.True(store.IsInstalled("tesseract"));
+
+        // A failing installer leaves nothing behind.
+        installer.RunProcess = (_, _) => Task.FromResult(1603);
+        await Assert.ThrowsAsync<EngineInstallException>(() => installer.InstallAsync(entry, "test"));
+        Assert.False(store.IsInstalled("tesseract"));
+    }
+
+    [Fact]
     public async Task Installs_a_verified_engine_and_the_store_finds_it()
     {
         var zip = Zip(("bin/ffmpeg.exe", "fake"));

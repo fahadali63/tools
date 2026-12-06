@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
 
@@ -14,6 +15,12 @@ public sealed class EngineInstaller(HttpClient http, EngineStore store)
     /// <summary>An engine can't unpack to more than this many bytes (a guard against decompression bombs).</summary>
     public long MaxUnpackedBytes { get; set; } = 4L * 1024 * 1024 * 1024;
 
+    /// <summary>Runs an installer program and returns its exit code. Replaceable in tests.</summary>
+    public Func<ProcessStartInfo, CancellationToken, Task<int>> RunProcess { get; set; } = DefaultRunAsync;
+
+    /// <summary>True when this device can run installers of <paramref name="kind"/>.</summary>
+    public static bool CanInstall(string kind) => kind == "zip" || (OperatingSystem.IsWindows() && kind is "msi" or "exe");
+
     public async Task InstallAsync(EngineEntry entry, string platform, IProgress<double>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -29,8 +36,18 @@ public sealed class EngineInstaller(HttpClient http, EngineStore store)
         var staging = Path.Combine(store.Root, $"{entry.Id}.installing");
         try
         {
+            var kind = string.IsNullOrWhiteSpace(download.Kind) ? "zip" : download.Kind.Trim().ToLowerInvariant();
+            if (!CanInstall(kind))
+                throw new EngineInstallException($"{entry.Name} comes as an {kind.ToUpperInvariant()} installer, which only runs on Windows.");
             await DownloadAsync(uri, temp, download.SizeBytes, progress, cancellationToken);
             await VerifyAsync(temp, download.Sha256, cancellationToken);
+
+            if (kind != "zip")
+            {
+                await RunInstallerAsync(entry, download, kind, temp, cancellationToken);
+                progress?.Report(1);
+                return;
+            }
 
             if (Directory.Exists(staging)) Directory.Delete(staging, true);
             Unpack(temp, staging);
@@ -49,6 +66,70 @@ public sealed class EngineInstaller(HttpClient http, EngineStore store)
             if (Directory.Exists(staging))
                 try { Directory.Delete(staging, true); } catch (IOException) { }
         }
+    }
+
+    // An installer writes straight into the engine's folder; the marker is only written once its program is there.
+    private async Task RunInstallerAsync(EngineEntry entry, EngineDownload download, string kind, string file, CancellationToken ct)
+    {
+        var final = store.FolderOf(entry.Id);
+        await UninstallAsync(entry.Id, ct);
+        Directory.CreateDirectory(final);
+        // The installer needs the right extension to be recognised.
+        var named = Path.ChangeExtension(file, kind);
+        File.Move(file, named, overwrite: true);
+        try
+        {
+            var info = kind == "msi"
+                ? new ProcessStartInfo("msiexec.exe") { ArgumentList = { "/a", named, "/qn", $"TARGETDIR={final}" } }
+                : new ProcessStartInfo(named, download.Arguments.Replace("{dir}", final));
+            info.UseShellExecute = kind == "exe"; // lets Windows ask for permission when the installer needs it
+            info.WorkingDirectory = Path.GetDirectoryName(named)!;
+            int code;
+            try { code = await RunProcess(info, ct); }
+            catch (System.ComponentModel.Win32Exception e) { throw new EngineInstallException($"{entry.Name}'s installer didn't start: {e.Message}"); }
+            if (code != 0)
+                throw new EngineInstallException(code == 1223 ? $"{entry.Name} needs your permission to install." : $"{entry.Name}'s installer stopped with code {code}.");
+            if (!File.Exists(Path.Combine(final, download.Executable)))
+                throw new EngineInstallException($"{entry.Name} installed, but {download.Executable} isn't where it should be.");
+            store.WriteMarker(entry.Id, entry.Version, download.Executable);
+        }
+        catch
+        {
+            TryDeleteFolder(final);
+            throw;
+        }
+        finally
+        {
+            TryDelete(named);
+        }
+    }
+
+    /// <summary>Removes an engine, running its own uninstaller first when an installer put it there.</summary>
+    public async Task UninstallAsync(string id, CancellationToken ct = default)
+    {
+        var folder = store.FolderOf(id);
+        if (!Directory.Exists(folder)) return;
+        var uninstaller = OperatingSystem.IsWindows()
+            ? Directory.EnumerateFiles(folder, "unins*.exe", SearchOption.TopDirectoryOnly).FirstOrDefault()
+            : null;
+        if (uninstaller != null)
+        {
+            try { await RunProcess(new ProcessStartInfo(uninstaller, "/S") { UseShellExecute = true }, ct); }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+        }
+        TryDeleteFolder(folder);
+    }
+
+    private static async Task<int> DefaultRunAsync(ProcessStartInfo info, CancellationToken ct)
+    {
+        using var process = Process.Start(info) ?? throw new EngineInstallException("The installer didn't start.");
+        await process.WaitForExitAsync(ct);
+        return process.ExitCode;
+    }
+
+    private static void TryDeleteFolder(string path)
+    {
+        try { if (Directory.Exists(path)) Directory.Delete(path, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     private async Task DownloadAsync(Uri uri, string path, long expectedSize, IProgress<double>? progress, CancellationToken ct)
