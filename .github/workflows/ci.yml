@@ -63,3 +63,34 @@ jobs:
         with:
           name: HaloConvert-${{ env.VERSION }}-screenshots
           path: shots/*.png
+
+  android-app:
+    # The test build for Android: an APK to install directly on a phone.
+    needs: build-test
+    runs-on: ubuntu-latest
+    env:
+      VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: dotnet workload install android
+      - name: Android SDK parts
+        run: dotnet build src/HaloConvert.Android -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory=$ANDROID_HOME -p:AcceptAndroidSDKLicenses=True
+      - name: Build APK
+        run: |
+          dotnet publish src/HaloConvert.Android -c Release -f net10.0-android -p:AndroidSdkDirectory=$ANDROID_HOME \
+            -p:ApplicationDisplayVersion=$VERSION -p:ApplicationVersion=${{ github.run_number }} -o publish/android
+          mkdir -p dist
+          cp publish/android/*-Signed.apk "dist/HaloConvert-$VERSION-android.apk"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HaloConvert-${{ env.VERSION }}-android
+          path: dist/*.apk
+          compression-level: 0

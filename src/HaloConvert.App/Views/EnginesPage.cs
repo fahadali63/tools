@@ -48,8 +48,8 @@ public sealed class EnginesPage : UserControl
         long disk = 0;
         foreach (var engine in _state.Host.Manifest.Engines)
         {
-            var folder = _state.Host.Engines.FolderOf(engine.Id);
-            if (Directory.Exists(folder)) disk += AppState.SizeOf(folder);
+            var folder = _state.Host.Engines.LocationOf(engine.Id);
+            if (folder != null && Directory.Exists(folder)) disk += AppState.SizeOf(folder);
             _rows.Children.Add(Row(engine));
         }
         _disk.Text = disk > 0 ? $"{Ui.Size(disk)} on disk" : "Nothing installed yet";

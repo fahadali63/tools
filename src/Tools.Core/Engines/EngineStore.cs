@@ -9,6 +9,9 @@ public sealed class EngineStore(string root)
     {
         public string Version { get; set; } = "";
         public string Executable { get; set; } = "";
+
+        /// <summary>Set when an installer put the engine in its own folder instead of ours.</summary>
+        public string? Location { get; set; }
     }
 
     public string Root { get; } = root;
@@ -24,13 +27,19 @@ public sealed class EngineStore(string root)
     {
         var marker = ReadMarker(id);
         if (marker is null) return null;
-        var full = Path.GetFullPath(Path.Combine(FolderOf(id), marker.Executable));
+        var full = Path.GetFullPath(Path.Combine(marker.Location ?? FolderOf(id), marker.Executable));
         return File.Exists(full) ? full : null;
     }
 
-    internal void WriteMarker(string id, string version, string executable) =>
+    /// <summary>The folder that holds the engine's files: ours, or the one its installer chose.</summary>
+    public string? LocationOf(string id) => ReadMarker(id) is { } m ? m.Location ?? FolderOf(id) : null;
+
+    internal void WriteMarker(string id, string version, string executable, string? location = null)
+    {
+        Directory.CreateDirectory(FolderOf(id));
         File.WriteAllText(Path.Combine(FolderOf(id), "installed.json"),
-            JsonSerializer.Serialize(new Marker { Version = version, Executable = executable }));
+            JsonSerializer.Serialize(new Marker { Version = version, Executable = executable, Location = location }));
+    }
 
     public void Remove(string id)
     {

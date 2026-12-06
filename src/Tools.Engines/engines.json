@@ -51,10 +51,20 @@
     {
       "id": "tesseract",
       "name": "Tesseract OCR",
-      "version": "PIN",
-      "license": "Apache 2.0",
+      "version": "5.4.0",
+      "license": "Apache 2.0 (UB Mannheim build). Source: https://github.com/tesseract-ocr/tesseract",
       "description": "Reads the text in pictures and scans.",
-      "downloads": {}
+      "downloads": {
+        "win-x64": {
+          "url": "https://github.com/UB-Mannheim/tesseract/releases/download/v5.4.0.20240606/tesseract-ocr-w64-setup-5.4.0.20240606.exe",
+          "sha256": "c885fff6998e0608ba4bb8ab51436e1c6775c2bafc2559a19b423e18678b60c9",
+          "sizeBytes": 50175248,
+          "executable": "tesseract.exe",
+          "kind": "exe",
+          "arguments": "/S",
+          "installsTo": ["%ProgramFiles%\\Tesseract-OCR", "%LOCALAPPDATA%\\Programs\\Tesseract-OCR", "%LOCALAPPDATA%\\Tesseract-OCR"]
+        }
+      }
     }
   ]
 }

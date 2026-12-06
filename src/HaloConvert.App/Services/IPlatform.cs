@@ -18,4 +18,10 @@ public interface IPlatform
     /// <summary>The usual Downloads and Desktop folders, where they exist.</summary>
     string? Downloads { get; }
     string? Desktop { get; }
+
+    /// <summary>Where results go when the user hasn't chosen. Null means next to each original.</summary>
+    string? DefaultOutput => null;
+
+    /// <summary>The folder the app's "Same folder" option stands for; false on Android, where originals are copies.</summary>
+    bool HasSameFolder => DefaultOutput is null;
 }

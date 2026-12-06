@@ -89,9 +89,16 @@ public sealed class EngineInstaller(HttpClient http, EngineStore store)
             catch (System.ComponentModel.Win32Exception e) { throw new EngineInstallException($"{entry.Name}'s installer didn't start: {e.Message}"); }
             if (code != 0)
                 throw new EngineInstallException(code == 1223 ? $"{entry.Name} needs your permission to install." : $"{entry.Name}'s installer stopped with code {code}.");
+            string? location = null;
             if (!File.Exists(Path.Combine(final, download.Executable)))
-                throw new EngineInstallException($"{entry.Name} installed, but {download.Executable} isn't where it should be.");
-            store.WriteMarker(entry.Id, entry.Version, download.Executable);
+            {
+                // Some installers ignore the folder they are given and use their own.
+                location = download.InstallsTo.Select(Environment.ExpandEnvironmentVariables)
+                    .FirstOrDefault(d => File.Exists(Path.Combine(d, download.Executable)));
+                if (location is null)
+                    throw new EngineInstallException($"{entry.Name} installed, but {download.Executable} isn't where it should be.");
+            }
+            store.WriteMarker(entry.Id, entry.Version, download.Executable, location);
         }
         catch
         {
@@ -109,8 +116,9 @@ public sealed class EngineInstaller(HttpClient http, EngineStore store)
     {
         var folder = store.FolderOf(id);
         if (!Directory.Exists(folder)) return;
-        var uninstaller = OperatingSystem.IsWindows()
-            ? Directory.EnumerateFiles(folder, "unins*.exe", SearchOption.TopDirectoryOnly).FirstOrDefault()
+        var location = store.LocationOf(id) ?? folder;
+        var uninstaller = OperatingSystem.IsWindows() && Directory.Exists(location)
+            ? Directory.EnumerateFiles(location, "*unins*.exe", SearchOption.TopDirectoryOnly).FirstOrDefault()
             : null;
         if (uninstaller != null)
         {

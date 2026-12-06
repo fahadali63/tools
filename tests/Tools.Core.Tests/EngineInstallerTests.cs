@@ -88,6 +88,39 @@ public class EngineInstallerTests : IDisposable
     }
 
     [Fact]
+    public async Task Records_an_installer_that_picks_its_own_folder()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var body = new byte[] { 4, 5, 6 };
+        var (installer, store) = Make(body);
+        var own = Path.Combine(Path.GetTempPath(), "own-" + Guid.NewGuid().ToString("N"));
+        Environment.SetEnvironmentVariable("HALO_TEST_OWN", own);
+        var entry = new EngineEntry
+        {
+            Id = "tesseract", Name = "Tesseract", Version = "5",
+            Downloads = { ["test"] = new EngineDownload
+            {
+                Url = "https://example.test/setup.exe", Kind = "exe", Arguments = "/S",
+                Sha256 = Convert.ToHexString(SHA256.HashData(body)), Executable = "tesseract.exe",
+                InstallsTo = ["%HALO_TEST_MISSING%\\nowhere", "%HALO_TEST_OWN%"],
+            } },
+        };
+        installer.RunProcess = (_, _) =>
+        {
+            Directory.CreateDirectory(own);
+            File.WriteAllText(Path.Combine(own, "tesseract.exe"), "fake");
+            return Task.FromResult(0);
+        };
+        try
+        {
+            await installer.InstallAsync(entry, "test");
+            Assert.Equal(Path.Combine(own, "tesseract.exe"), store.ExecutablePath("tesseract"));
+            Assert.Equal(own, store.LocationOf("tesseract"));
+        }
+        finally { Directory.Delete(own, true); }
+    }
+
+    [Fact]
     public async Task Installs_a_verified_engine_and_the_store_finds_it()
     {
         var zip = Zip(("bin/ffmpeg.exe", "fake"));

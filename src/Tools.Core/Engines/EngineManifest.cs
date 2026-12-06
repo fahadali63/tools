@@ -20,6 +20,12 @@ public sealed class EngineDownload
 
     /// <summary>For "exe": the silent-install arguments; {dir} is replaced by the target folder.</summary>
     public string Arguments { get; set; } = "";
+
+    /// <summary>
+    /// For an installer that ignores {dir} and always picks its own folder: the folders it may use, with
+    /// environment variables such as %ProgramFiles%. The first one holding the program is recorded.
+    /// </summary>
+    public List<string> InstallsTo { get; set; } = [];
 }
 
 public sealed class EngineEntry

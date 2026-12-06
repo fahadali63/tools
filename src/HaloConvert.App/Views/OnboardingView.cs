@@ -122,10 +122,8 @@ public sealed class OnboardingView : UserControl
 
     private Control SaveTo()
     {
-        var options = new List<(string Label, string? Folder)> { ("Same folder", null) };
-        if (_state.Platform.Downloads is { } dl) options.Add(("Downloads", dl));
-        if (_state.Platform.Desktop is { } d) options.Add(("Desktop", d));
-        var current = options.FindIndex(o => string.Equals(o.Folder, _state.Settings.OutputFolder, StringComparison.OrdinalIgnoreCase));
+        var options = SettingsPage.SaveOptions(_state.Platform);
+        var current = options.FindIndex(o => string.Equals(o.Folder, _state.Settings.OutputFolder ?? _state.Platform.DefaultOutput, StringComparison.OrdinalIgnoreCase));
         return Ui.Column(14,
             Ui.Text("Where should results go?", 24, FontWeight.Bold),
             Ui.Text("You can change this later in General.", 13, opacity: 0.55),
@@ -135,7 +133,7 @@ public sealed class OnboardingView : UserControl
                 Go(1);
                 return Task.CompletedTask;
             }),
-            Ui.Text("Same folder puts photo.webp right next to photo.png. Nothing is ever overwritten.", 12, opacity: 0.45, wrap: TextWrapping.Wrap));
+            Ui.Text(_state.Platform.HasSameFolder ? "Same folder puts photo.webp right next to photo.png. Nothing is ever overwritten." : "Results go to Downloads › HaloConvert, where your file manager and other apps can find them.", 12, opacity: 0.45, wrap: TextWrapping.Wrap));
     }
 
     private Control Engines()

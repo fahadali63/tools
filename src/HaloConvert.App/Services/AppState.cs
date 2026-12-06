@@ -63,7 +63,7 @@ public sealed class AppState
     }
 
     /// <summary>Where results go: the setting, or next to the source when it is empty.</summary>
-    public string? OutputFolder => string.IsNullOrWhiteSpace(Settings.OutputFolder) ? null : Settings.OutputFolder;
+    public string? OutputFolder => string.IsNullOrWhiteSpace(Settings.OutputFolder) ? Platform.DefaultOutput : Settings.OutputFolder;
 
     public void ReloadEngines()
     {

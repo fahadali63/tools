@@ -24,25 +24,34 @@ public sealed class SettingsPage : UserControl
         Build();
     }
 
+    /// <summary>The "Save to" choices this device offers.</summary>
+    public static List<(string Label, string? Folder)> SaveOptions(IPlatform platform)
+    {
+        var options = new List<(string Label, string? Folder)>();
+        if (platform.HasSameFolder) options.Add(("Same folder", null));
+        if (platform.Downloads is { } dl) options.Add(("Downloads", dl));
+        if (platform.Desktop is { } desk) options.Add(("Desktop", desk));
+        return options;
+    }
+
     private void Build()
     {
         _body.Children.Clear();
         var s = _state.Settings;
 
         // Save to.
-        var options = new List<(string Label, string? Folder)> { ("Same folder", null) };
-        if (_state.Platform.Downloads is { } dl) options.Add(("Downloads", dl));
-        if (_state.Platform.Desktop is { } desk) options.Add(("Desktop", desk));
-        var custom = s.OutputFolder != null && options.All(o => !string.Equals(o.Folder, s.OutputFolder, StringComparison.OrdinalIgnoreCase));
+        var options = SaveOptions(_state.Platform);
+        var chosen = s.OutputFolder ?? _state.Platform.DefaultOutput;
+        var custom = chosen != null && options.All(o => !string.Equals(o.Folder, chosen, StringComparison.OrdinalIgnoreCase));
         var saveTo = Segmented(options.Select(o => o.Label).Append(OperatingSystem.IsAndroid() ? null : "Choose…").OfType<string>().ToList(),
-            custom ? options.Count : options.FindIndex(o => string.Equals(o.Folder, s.OutputFolder, StringComparison.OrdinalIgnoreCase)),
+            custom ? options.Count : options.FindIndex(o => string.Equals(o.Folder, chosen, StringComparison.OrdinalIgnoreCase)),
             async i =>
             {
                 if (i < options.Count) _state.SaveSettings(x => x.OutputFolder = options[i].Folder);
                 else if (await Files.PickFolderAsync(this, "Where should results go?") is { } f) _state.SaveSettings(x => x.OutputFolder = f);
                 Build();
             });
-        var where = Ui.Text(s.OutputFolder is { } folder ? folder : "Results are saved next to each original, as name.ext. A number is added when a name is taken, so nothing is overwritten.", 12, opacity: 0.5, wrap: TextWrapping.Wrap);
+        var where = Ui.Text(chosen is { } folder ? folder : "Results are saved next to each original, as name.ext. A number is added when a name is taken, so nothing is overwritten.", 12, opacity: 0.5, wrap: TextWrapping.Wrap);
         _body.Children.Add(Group("Output", Setting("Save to", saveTo), where));
 
         // Quality.
