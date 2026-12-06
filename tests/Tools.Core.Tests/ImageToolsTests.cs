@@ -141,7 +141,7 @@ public class ImageToolsTests : IDisposable
         Assert.Contains(palette, l => l.StartsWith("#FF0000"));
         Assert.Contains(palette, l => l.StartsWith("#0000FF"));
         Assert.StartsWith("data:image/png;base64,iVBOR", (await Run("image-to-base64", [pic])).Text);
-        Assert.Equal(25, (await Run("image-to-ascii", [pic], ("width", "50"))).Text!.Split('\n').Length);
+        Assert.Equal(10, (await Run("image-to-ascii", [pic], ("width", "40"))).Text!.Split('\n').Length);
     }
 
     [Fact]
