@@ -11,6 +11,7 @@ public static class EncodingTools
 {
     public const string Category = "Encode and decode";
     private static readonly UTF8Encoding Utf8 = new(false, true);
+    private static readonly JsonSerializerOptions Relaxed = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private static ToolParam Mode(string def = "encode") => new("mode", "Mode", ParamType.Choice, def, ["encode", "decode"]);
 
@@ -47,7 +48,7 @@ public static class EncodingTools
             (s, a) => a.Choice("mode") == "encode" ? UnicodeEscape(s, a.Choice("style")) : UnicodeUnescape(s), Mode(),
             new ToolParam("style", "Style", ParamType.Choice, "js", ["js", "css", "html", "python"]));
         yield return new TextTool("unicode-inspector", "Unicode inspector", Category, (s, _) => InspectUnicode(s));
-        yield return new TextTool("json-escape", "JSON escape", Category, (s, _) => JsonSerializer.Serialize(s)[1..^1]);
+        yield return new TextTool("json-escape", "JSON escape", Category, (s, _) => JsonSerializer.Serialize(s, Relaxed)[1..^1]);
         yield return new TextTool("json-unescape", "JSON unescape", Category, (s, _) => JsonUnescape(s));
         yield return new TextTool("regex-escape", "Regex escape", Category, (s, _) => Regex.Escape(s));
     }
