@@ -189,7 +189,7 @@ public static class PdfPageTools
             {
                 var box = d.Pages[i].MediaBox;
                 if (l + rt >= box.Width || t + b >= box.Height) throw new ToolException($"Those margins are larger than page {i + 1}.");
-                d.Pages[i].CropBox = new SharpRect(box.X1 + l, box.Y1 + b, box.X2 - rt, box.Y2 - t);
+                d.Pages[i].CropBox = new SharpRect(new PdfSharpCore.Drawing.XRect(box.X1 + l, box.Y1 + b, box.Width - l - rt, box.Height - t - b));
             }
         }, new ToolParam("top", "Top (mm)", ParamType.Number, "10", Min: 0), new ToolParam("right", "Right (mm)", ParamType.Number, "10", Min: 0),
             new ToolParam("bottom", "Bottom (mm)", ParamType.Number, "10", Min: 0), new ToolParam("left", "Left (mm)", ParamType.Number, "10", Min: 0), Pages());
@@ -706,7 +706,7 @@ public static class PdfPageTools
                             if (!parts.Select((p, k) => string.Equals(Trim(words[i + k].Text), Trim(p), StringComparison.OrdinalIgnoreCase)).All(x => x)) continue;
                             for (var k = 0; k < parts.Length; k++) hits.Add(ToRect(words[i + k].BoundingBox, page.Height));
                         }
-                        if (a.Bool("emails") && TextTools.EmailRegex().IsMatch(words[i].Text)) hits.Add(ToRect(words[i].BoundingBox, page.Height));
+                        if (a.Bool("emails") && System.Text.RegularExpressions.Regex.IsMatch(words[i].Text, @"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")) hits.Add(ToRect(words[i].BoundingBox, page.Height));
                     }
                     if (hits.Count > 0) boxes[page.Number - 1] = hits;
                 }
