@@ -22,6 +22,8 @@ public sealed class PdfTextConverter : IConverter
             if (text.Length > 0) text.Append("\n\n");
             text.Append(page.Text);
         }
+        if (string.IsNullOrWhiteSpace(text.ToString()))
+            throw new InvalidOperationException("This PDF has no text layer, it may be a scan or a picture. Install the OCR engine to read it.");
         File.WriteAllText(step.OutputPath, text.ToString(), new UTF8Encoding(false));
         return [step.OutputPath];
     }, cancellationToken);

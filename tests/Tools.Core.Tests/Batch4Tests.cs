@@ -68,7 +68,6 @@ public class Batch4Tests : IDisposable
         var planner = new RoutePlanner(EngineRegistry.CreateAll(store));
         Assert.Null(planner.Plan("docx", "pdf"));
         Assert.Null(planner.Plan("md", "docx"));
-        Assert.Null(planner.Plan("png", "txt"));
 
         foreach (var id in new[] { "libreoffice", "pandoc", "tesseract" })
         {
@@ -80,7 +79,7 @@ public class Batch4Tests : IDisposable
         Assert.NotNull(planner.Plan("docx", "pdf"));
         Assert.NotNull(planner.Plan("doc", "png")); // doc -> pdf -> png
         Assert.NotNull(planner.Plan("md", "docx"));
-        Assert.NotNull(planner.Plan("png", "txt"));
+        Assert.Single(planner.Plan("png", "txt")!.Steps); // straight OCR, not via an empty PDF
     }
 
     [Fact]
@@ -94,8 +93,10 @@ public class Batch4Tests : IDisposable
     [Fact]
     public async Task Process_runner_returns_exit_code_and_output()
     {
-        var dotnet = Environment.ProcessPath!; // the test host
-        var result = await ProcessRunner.RunAsync(dotnet, ["--version"]);
+        var result = OperatingSystem.IsWindows()
+            ? await ProcessRunner.RunAsync("cmd.exe", ["/c", "echo hello"])
+            : await ProcessRunner.RunAsync("/bin/sh", ["-c", "echo hello"]);
         Assert.Equal(0, result.ExitCode);
+        Assert.Contains("hello", result.Output);
     }
 }
