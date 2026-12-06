@@ -12,7 +12,7 @@ public sealed class PdfTextConverter : IConverter
     public IReadOnlyList<ConversionEdge> Edges { get; } = [new("pdf", "txt", 10)];
     public EngineStatus GetStatus() => EngineStatus.Ready;
 
-    public Task ConvertAsync(ConversionStep step, CancellationToken cancellationToken) => Task.Run(() =>
+    public Task<IReadOnlyList<string>> ConvertAsync(ConversionStep step, CancellationToken cancellationToken) => Task.Run<IReadOnlyList<string>>(() =>
     {
         using var document = PdfDocument.Open(step.InputPath);
         var text = new StringBuilder();
@@ -23,5 +23,6 @@ public sealed class PdfTextConverter : IConverter
             text.Append(page.Text);
         }
         File.WriteAllText(step.OutputPath, text.ToString(), new UTF8Encoding(false));
+        return [step.OutputPath];
     }, cancellationToken);
 }

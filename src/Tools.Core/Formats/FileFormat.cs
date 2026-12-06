@@ -22,6 +22,9 @@ public static class FormatRegistry
         new("json", "JSON", FormatCategory.Data, ["json"]),
         new("yaml", "YAML", FormatCategory.Data, ["yaml", "yml"]),
         new("csv", "CSV", FormatCategory.Data, ["csv"]),
+        new("zip", "ZIP", FormatCategory.Archive, ["zip"]),
+        new("tar", "TAR", FormatCategory.Archive, ["tar"]),
+        new("tgz", "TAR.GZ", FormatCategory.Archive, ["tar.gz", "tgz"]),
         new("mp4", "MP4", FormatCategory.Video, ["mp4", "m4v"]),
         new("mkv", "MKV", FormatCategory.Video, ["mkv"]),
         new("webm", "WEBM", FormatCategory.Video, ["webm"]),
@@ -42,7 +45,20 @@ public static class FormatRegistry
 
     public static FileFormat? FindById(string id) => ById.GetValueOrDefault(id);
 
-    /// <summary>Finds a format from a file name or path.</summary>
-    public static FileFormat? FindByPath(string path) =>
-        ByExtension.GetValueOrDefault(Path.GetExtension(path).TrimStart('.'));
+    /// <summary>Pseudo format for "unpack into a folder".</summary>
+    public const string Folder = "folder";
+
+    /// <summary>Finds a format from a file name or path. Knows double extensions like ".tar.gz".</summary>
+    public static FileFormat? FindByPath(string path)
+    {
+        if (path.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase))
+            return FindById("tgz");
+        return ByExtension.GetValueOrDefault(Path.GetExtension(path).TrimStart('.'));
+    }
+
+    /// <summary>The file name without its format's extension ("a.tar.gz" gives "a").</summary>
+    public static string NameWithoutExtension(string path) =>
+        path.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase)
+            ? Path.GetFileName(path)[..^7]
+            : Path.GetFileNameWithoutExtension(path);
 }

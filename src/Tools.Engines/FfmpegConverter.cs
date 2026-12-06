@@ -24,7 +24,7 @@ public sealed class FfmpegConverter(EngineStore? store) : IConverter
     public EngineStatus GetStatus() =>
         store?.IsInstalled(EngineId) == true ? EngineStatus.Ready : new(false, "FFmpeg isn't installed. Add it in Settings.");
 
-    public async Task ConvertAsync(ConversionStep step, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> ConvertAsync(ConversionStep step, CancellationToken cancellationToken)
     {
         var exe = store?.ExecutablePath(EngineId) ?? throw new InvalidOperationException("FFmpeg isn't installed.");
         var info = new ProcessStartInfo(exe)
@@ -56,5 +56,6 @@ public sealed class FfmpegConverter(EngineStore? store) : IConverter
             var text = await errors;
             throw new InvalidDataException("FFmpeg couldn't convert this file." + (text.Length > 0 ? " " + text.Split('\n').LastOrDefault(l => l.Trim().Length > 0)?.Trim() : ""));
         }
+        return [step.OutputPath];
     }
 }

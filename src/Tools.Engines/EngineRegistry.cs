@@ -13,6 +13,9 @@ public static class EngineRegistry
         new PdfTextConverter(),
         new MarkdownConverter(),
         new DataConverter(),
+        new ArchiveConverter(),
         new FfmpegConverter(optionalEngines),
     ];
+
+    public static IJobTools CreateJobTools() => new JobTools();
 }

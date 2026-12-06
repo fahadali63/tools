@@ -11,7 +11,7 @@ public class RoutePlannerTests
         public string DisplayName => id;
         public IReadOnlyList<ConversionEdge> Edges => edges;
         public EngineStatus GetStatus() => EngineStatus.Ready;
-        public Task ConvertAsync(ConversionStep step, CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<string>> ConvertAsync(ConversionStep step, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([]);
     }
 
     [Fact]
@@ -62,6 +62,6 @@ public class RoutePlannerTests
         public string DisplayName => "off";
         public IReadOnlyList<ConversionEdge> Edges => [new ConversionEdge("a", "b")];
         public EngineStatus GetStatus() => new(false, "not installed");
-        public Task ConvertAsync(ConversionStep step, CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<string>> ConvertAsync(ConversionStep step, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([]);
     }
 }

@@ -13,7 +13,7 @@ public sealed class ImagePdfConverter : IConverter
     public IReadOnlyList<ConversionEdge> Edges { get; } = Sources.Select(s => new ConversionEdge(s, "pdf", 20)).ToList();
     public EngineStatus GetStatus() => EngineStatus.Ready;
 
-    public Task ConvertAsync(ConversionStep step, CancellationToken cancellationToken) => Task.Run(() =>
+    public Task<IReadOnlyList<string>> ConvertAsync(ConversionStep step, CancellationToken cancellationToken) => Task.Run<IReadOnlyList<string>>(() =>
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var bitmap = SKBitmap.Decode(step.InputPath) ?? throw new InvalidDataException("This image can't be read.");
@@ -24,5 +24,6 @@ public sealed class ImagePdfConverter : IConverter
         canvas.DrawBitmap(bitmap, 0, 0);
         document.EndPage();
         document.Close();
+        return [step.OutputPath];
     }, cancellationToken);
 }

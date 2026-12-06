@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using Tools.Core.Formats;
 using Tools.Core.Presets;
 
 namespace Tools.Core.Conversion;
@@ -45,17 +46,22 @@ public sealed class ConversionJob
     internal void Finish() => _done.TrySetResult();
 }
 
-/// <summary>Runs jobs on a few background workers. A job's files are converted one after the other, in the order given.</summary>
+/// <summary>
+/// Runs jobs on a few background workers. A job's files are converted one after the other, in the order given.
+/// Merge, pack and unpack jobs use <see cref="IJobTools"/>.
+/// </summary>
 public sealed class JobQueue : IAsyncDisposable
 {
     private readonly ConversionService _service;
+    private readonly IJobTools? _tools;
     private readonly Channel<ConversionJob> _channel = Channel.CreateUnbounded<ConversionJob>();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly List<Task> _workers = [];
 
-    public JobQueue(ConversionService service, int parallelJobs = 2)
+    public JobQueue(ConversionService service, int parallelJobs = 2, IJobTools? tools = null)
     {
         _service = service;
+        _tools = tools;
         for (var i = 0; i < Math.Max(1, parallelJobs); i++)
             _workers.Add(Task.Run(WorkAsync));
     }
@@ -84,29 +90,160 @@ public sealed class JobQueue : IAsyncDisposable
         catch (OperationCanceledException) { }
     }
 
+    private static ConversionOptions OptionsOf(Preset preset) => new()
+    {
+        ImageQuality = preset.ImageQuality,
+        Pages = string.IsNullOrWhiteSpace(preset.Pages) ? null : preset.Pages,
+        MaxWidth = preset.MaxWidth,
+        MaxHeight = preset.MaxHeight,
+    };
+
     private async Task RunAsync(ConversionJob job)
     {
         var token = job.Cts.Token;
         job.State = JobState.Running;
         JobUpdated?.Invoke(this, job);
 
-        var options = new ConversionOptions { ImageQuality = job.Preset.ImageQuality };
-        var failed = false;
-        for (var i = 0; i < job.Sources.Count; i++)
+        if (!token.IsCancellationRequested)
         {
-            if (token.IsCancellationRequested || _shutdown.IsCancellationRequested) break;
-            var result = await _service.ConvertAsync(job.Sources[i], job.Preset.TargetFormat, job.Preset.OutputFolder, options, token);
-            job.AddResult(result);
-            failed |= !result.Succeeded;
-            job.Progress = (i + 1) / (double)job.Sources.Count;
-            JobUpdated?.Invoke(this, job);
+            var preset = job.Preset;
+            var target = FormatRegistry.FindById(preset.TargetFormat);
+            if (preset.TargetFormat == FormatRegistry.Folder)
+                await PerFileAsync(job, source => Task.Run(() => Unpack(source, preset, token), token), token);
+            else if (preset.MergeIntoOne && target?.Category == FormatCategory.Archive)
+                job.AddResult(await Task.Run(() => PackAll(job, target), token).ConfigureAwait(false));
+            else if (preset.MergeIntoOne && target?.Id == "pdf" && job.Sources.Count > 1)
+                job.AddResult(await MergePdfAsync(job, token));
+            else
+                await PerFileAsync(job, source => _service.ConvertAsync(source, preset.TargetFormat, preset.OutputFolder, OptionsOf(preset), token), token);
         }
 
+        var failed = job.Results.Any(r => !r.Succeeded);
+        job.Progress = 1;
         job.State = token.IsCancellationRequested || _shutdown.IsCancellationRequested ? JobState.Cancelled
             : failed ? JobState.Failed : JobState.Completed;
         JobUpdated?.Invoke(this, job);
         JobFinished?.Invoke(this, job);
         job.Finish();
+    }
+
+    private async Task PerFileAsync(ConversionJob job, Func<string, Task<ConversionResult>> run, CancellationToken token)
+    {
+        for (var i = 0; i < job.Sources.Count; i++)
+        {
+            if (token.IsCancellationRequested || _shutdown.IsCancellationRequested) break;
+            ConversionResult result;
+            try { result = await run(job.Sources[i]); }
+            catch (OperationCanceledException) { break; }
+            catch (Exception ex) { result = ConversionResult.Fail(job.Sources[i], ex.Message); }
+            job.AddResult(result);
+            job.Progress = (i + 1) / (double)job.Sources.Count;
+            JobUpdated?.Invoke(this, job);
+        }
+    }
+
+    private ConversionResult Unpack(string source, Preset preset, CancellationToken token)
+    {
+        if (_tools is null) return ConversionResult.Fail(source, "Unpacking isn't available.");
+        var folder = OutputPathResolver.ResolveFolder(source, preset.OutputFolder);
+        try
+        {
+            _tools.Extract(source, folder, token);
+            return new(source, [folder], null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            TryDeleteFolder(folder);
+            return ConversionResult.Fail(source, ex.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            TryDeleteFolder(folder);
+            throw;
+        }
+    }
+
+    private ConversionResult PackAll(ConversionJob job, FileFormat target)
+    {
+        var first = job.Sources[0];
+        if (_tools is null) return ConversionResult.Fail(first, "Packing isn't available.");
+        var dir = Path.GetDirectoryName(Path.GetFullPath(first))!;
+        var name = job.Sources.Count == 1 ? Path.GetFileName(first) : "Archive";
+        var output = OutputPathResolver.Resolve(Path.Combine(dir, name + ".x"), target.Extensions[0], job.Preset.OutputFolder);
+        try
+        {
+            if (job.Preset.OutputFolder is { } folder) Directory.CreateDirectory(folder);
+            _tools.Pack(job.Sources, output, target.Id, job.Cts.Token);
+            return new(first, [output], null);
+        }
+        catch (Exception ex)
+        {
+            TryDelete(output);
+            return ex is OperationCanceledException ? ConversionResult.Fail(first, "Cancelled.") : ConversionResult.Fail(first, ex.Message);
+        }
+    }
+
+    private async Task<ConversionResult> MergePdfAsync(ConversionJob job, CancellationToken token)
+    {
+        var first = job.Sources[0];
+        if (_tools is null) return ConversionResult.Fail(first, "Merging isn't available.");
+        var work = Path.Combine(Path.GetTempPath(), "tools-work", "merge-" + job.Id);
+        Directory.CreateDirectory(work);
+        try
+        {
+            var pdfs = new List<string>();
+            for (var i = 0; i < job.Sources.Count; i++)
+            {
+                var source = job.Sources[i];
+                if (FormatRegistry.FindByPath(source)?.Id == "pdf")
+                    pdfs.Add(source);
+                else
+                {
+                    var converted = await _service.ConvertAsync(source, "pdf", work, OptionsOf(job.Preset), token);
+                    if (!converted.Succeeded)
+                        return ConversionResult.Fail(source, $"{Path.GetFileName(source)}: {converted.Error}");
+                    pdfs.Add(converted.Output!);
+                }
+                job.Progress = 0.9 * (i + 1) / job.Sources.Count;
+                JobUpdated?.Invoke(this, job);
+            }
+
+            var dir = Path.GetDirectoryName(Path.GetFullPath(first))!;
+            var output = OutputPathResolver.Resolve(Path.Combine(dir, FormatRegistry.NameWithoutExtension(first) + "_merged.pdf"), "pdf", job.Preset.OutputFolder);
+            if (job.Preset.OutputFolder is { } folder) Directory.CreateDirectory(folder);
+            try
+            {
+                await Task.Run(() => _tools.MergePdfs(pdfs, output, token), token);
+            }
+            catch
+            {
+                TryDelete(output);
+                throw;
+            }
+            return new(first, [output], null);
+        }
+        catch (OperationCanceledException)
+        {
+            return ConversionResult.Fail(first, "Cancelled.");
+        }
+        catch (Exception ex)
+        {
+            return ConversionResult.Fail(first, ex.Message);
+        }
+        finally
+        {
+            TryDeleteFolder(work);
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { File.Delete(path); } catch (IOException) { }
+    }
+
+    private static void TryDeleteFolder(string path)
+    {
+        try { if (Directory.Exists(path)) Directory.Delete(path, true); } catch (IOException) { }
     }
 
     public async ValueTask DisposeAsync()

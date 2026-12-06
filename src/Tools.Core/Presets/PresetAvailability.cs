@@ -10,11 +10,23 @@ public static class PresetAvailability
 {
     public static Availability Check(RoutePlanner planner, Preset preset, IEnumerable<string> files)
     {
+        var list = files.ToList();
+        if (list.Count == 0)
+            return new(false, "No files.");
+
+        if (preset.TargetFormat == FormatRegistry.Folder)
+            return list.All(f => FormatRegistry.FindByPath(f)?.Category == FormatCategory.Archive)
+                ? new(true) : new(false, "Only archives can be unpacked.");
+
         var target = FormatRegistry.FindById(preset.TargetFormat);
         if (target is null || !target.Writable)
             return new(false, $"Can't write {preset.TargetFormat}.");
 
-        foreach (var file in files)
+        // Packing takes any files and folders as they are.
+        if (preset.MergeIntoOne && target.Category == FormatCategory.Archive)
+            return new(true);
+
+        foreach (var file in list)
         {
             var from = FormatRegistry.FindByPath(file);
             if (from is null)

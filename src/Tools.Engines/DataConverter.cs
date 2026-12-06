@@ -21,7 +21,7 @@ public sealed class DataConverter : IConverter
 
     public EngineStatus GetStatus() => EngineStatus.Ready;
 
-    public Task ConvertAsync(ConversionStep step, CancellationToken cancellationToken) => Task.Run(() =>
+    public Task<IReadOnlyList<string>> ConvertAsync(ConversionStep step, CancellationToken cancellationToken) => Task.Run<IReadOnlyList<string>>(() =>
     {
         cancellationToken.ThrowIfCancellationRequested();
         var input = File.ReadAllText(step.InputPath);
@@ -34,6 +34,7 @@ public sealed class DataConverter : IConverter
             _ => throw new NotSupportedException($"{step.From} to {step.To}"),
         };
         File.WriteAllText(step.OutputPath, output, new UTF8Encoding(false));
+        return [step.OutputPath];
     }, cancellationToken);
 
     // ---- JSON <-> YAML ----
