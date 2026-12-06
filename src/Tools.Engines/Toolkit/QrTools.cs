@@ -156,7 +156,7 @@ public static class QrTools
             return new Code(m, scale, twoD ? scale * (format == BarcodeFormat.PDF_417 ? 3 : 1) : a.Int("height"),
                 a.Bool("showText") && !twoD ? text : null, Img.ParseColor(a.Text("foreground")), Img.ParseColor(a.Text("background")));
         }
-        catch (Exception e) when (e is ArgumentException or WriterException or FormatException)
+        catch (Exception e) when (e is ArgumentException or WriterException or System.FormatException)
         {
             throw new ToolException($"This can't be a {type.ToUpperInvariant()} barcode: {e.Message}");
         }
