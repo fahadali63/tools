@@ -51,4 +51,8 @@ jobs:
             ForEach-Object { "EXECUTABLE " + $_.FullName.Substring($dir.Length + 1).Replace('\', '/') }
           "UNPACKED " + ((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum)
           Get-ChildItem $dir | Select-Object -First 10 | ForEach-Object { "TOP " + $_.Name }
+          foreach ($guess in @("C:/Program Files/Tesseract-OCR", "$env:LOCALAPPDATA/Programs/Tesseract-OCR", "$env:LOCALAPPDATA/Tesseract-OCR")) {
+            if (Test-Path $guess) { "ALSO FOUND $guess"; Get-ChildItem $guess | Select-Object -First 8 | ForEach-Object { "  " + $_.Name } }
+          }
+          Get-Process | Where-Object { $_.Path -like "*engine*" -or $_.ProcessName -like "*tess*" } | ForEach-Object { "STILL RUNNING " + $_.ProcessName }
           if (Test-Path "$dir/tessdata") { Get-ChildItem "$dir/tessdata" -Filter *.traineddata | ForEach-Object { "TESSDATA " + $_.Name } }
