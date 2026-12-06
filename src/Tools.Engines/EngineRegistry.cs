@@ -26,5 +26,6 @@ public static class EngineRegistry
 
     /// <summary>Every named tool (the JellyKit-style list). Media tools show up only once FFmpeg is installed.</summary>
     public static ToolCatalog CreateTools(EngineStore? optionalEngines = null) =>
-        new(BuiltInTools.All());
+        new(BuiltInTools.All()
+            .Concat(Toolkit.DataTools.All()));
 }
