@@ -16,6 +16,8 @@ public sealed class AppSettings
     public string? OutputFolder { get; set; }
 
     public int MaxParallelJobs { get; set; } = 2;
+
+    public List<Watching.WatchRule> WatchRules { get; set; } = [];
 }
 
 public sealed class HistoryEntry

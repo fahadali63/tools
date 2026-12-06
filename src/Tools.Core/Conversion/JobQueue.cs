@@ -52,8 +52,15 @@ public sealed class ConversionJob
 /// </summary>
 public sealed class JobQueue : IAsyncDisposable
 {
-    private readonly ConversionService _service;
+    private volatile ConversionService _service;
     private readonly IJobTools? _tools;
+
+    /// <summary>The conversion service new jobs use; replace it after engines are installed or removed.</summary>
+    public ConversionService Service
+    {
+        get => _service;
+        set => _service = value;
+    }
     private readonly Channel<ConversionJob> _channel = Channel.CreateUnbounded<ConversionJob>();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly List<Task> _workers = [];

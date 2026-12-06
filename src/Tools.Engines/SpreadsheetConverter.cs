@@ -114,7 +114,7 @@ public sealed class SpreadsheetConverter : IConverter
     }
 
     /// <summary>0 gives A, 25 gives Z, 26 gives AA.</summary>
-    internal static string Column(int index)
+    public static string Column(int index)
     {
         var name = "";
         for (index++; index > 0; index = (index - 1) / 26)
