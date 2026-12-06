@@ -3,9 +3,33 @@
     {
       "id": "ffmpeg",
       "name": "FFmpeg",
-      "version": "pin-before-release",
-      "license": "LGPL/GPL, depends on the build",
+      "version": "PIN",
+      "license": "LGPL 2.1+ or GPL, depends on the build",
       "description": "Audio and video conversion.",
+      "downloads": {}
+    },
+    {
+      "id": "libreoffice",
+      "name": "LibreOffice",
+      "version": "PIN",
+      "license": "MPL 2.0",
+      "description": "Word, Excel and PowerPoint files, and their OpenDocument versions.",
+      "downloads": {}
+    },
+    {
+      "id": "pandoc",
+      "name": "Pandoc",
+      "version": "PIN",
+      "license": "GPL 2.0+",
+      "description": "Markdown, HTML, DOCX, ODT and EPUB into each other.",
+      "downloads": {}
+    },
+    {
+      "id": "tesseract",
+      "name": "Tesseract OCR",
+      "version": "PIN",
+      "license": "Apache 2.0",
+      "description": "Reads the text in pictures and scans.",
       "downloads": {}
     }
   ]

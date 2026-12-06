@@ -49,13 +49,12 @@ public static class PdfTools
         var count = PageCount(input);
         var outputs = new List<string>();
         var baseName = Path.GetFileNameWithoutExtension(input);
-        var dir = Path.GetDirectoryName(Path.GetFullPath(input))!;
         var part = 1;
         for (var start = 0; start < count; start += pagesPerPart, part++)
         {
             ct.ThrowIfCancellationRequested();
             var indexes = Enumerable.Range(start, Math.Min(pagesPerPart, count - start)).ToList();
-            var path = OutputPathResolver.Resolve(Path.Combine(dir, $"{baseName}_part{part}.pdf"), "pdf", folder);
+            var path = OutputPathResolver.Named(input, $"{baseName}_part{part}", "pdf", folder);
             File.WriteAllBytes(path, Pick(bytes, indexes));
             outputs.Add(path);
         }

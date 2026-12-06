@@ -167,9 +167,8 @@ public sealed class JobQueue : IAsyncDisposable
     {
         var first = job.Sources[0];
         if (_tools is null) return ConversionResult.Fail(first, "Packing isn't available.");
-        var dir = Path.GetDirectoryName(Path.GetFullPath(first))!;
         var name = job.Sources.Count == 1 ? Path.GetFileName(first) : "Archive";
-        var output = OutputPathResolver.Resolve(Path.Combine(dir, name + ".x"), target.Extensions[0], job.Preset.OutputFolder);
+        var output = OutputPathResolver.Named(first, name, target.Extensions[0], job.Preset.OutputFolder);
         try
         {
             if (job.Preset.OutputFolder is { } folder) Directory.CreateDirectory(folder);
@@ -208,8 +207,7 @@ public sealed class JobQueue : IAsyncDisposable
                 JobUpdated?.Invoke(this, job);
             }
 
-            var dir = Path.GetDirectoryName(Path.GetFullPath(first))!;
-            var output = OutputPathResolver.Resolve(Path.Combine(dir, FormatRegistry.NameWithoutExtension(first) + "_merged.pdf"), "pdf", job.Preset.OutputFolder);
+            var output = OutputPathResolver.Named(first, FormatRegistry.NameWithoutExtension(first) + "_merged", "pdf", job.Preset.OutputFolder);
             if (job.Preset.OutputFolder is { } folder) Directory.CreateDirectory(folder);
             try
             {

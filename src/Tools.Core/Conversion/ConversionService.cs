@@ -70,11 +70,10 @@ public sealed class ConversionService(RoutePlanner planner)
             }
             else
             {
-                var dir = Path.GetDirectoryName(Path.GetFullPath(source))!;
                 var name = FormatRegistry.NameWithoutExtension(source);
                 for (var n = 0; n < current.Count; n++)
                 {
-                    var dest = OutputPathResolver.Resolve(Path.Combine(dir, $"{name}-{n + 1}.{finalExt}"), finalExt, outputFolder);
+                    var dest = OutputPathResolver.Named(source, $"{name}-{n + 1}", finalExt, outputFolder);
                     File.Move(current[n], dest);
                     placed.Add(dest);
                 }

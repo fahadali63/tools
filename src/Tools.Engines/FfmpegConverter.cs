@@ -1,10 +1,10 @@
-using System.Diagnostics;
 using Tools.Core.Conversion;
 using Tools.Core.Engines;
+using Tools.Engines.Infrastructure;
 
 namespace Tools.Engines;
 
-/// <summary>Audio and video conversion with FFmpeg, which is an optional engine the user installs from inside the app.</summary>
+/// <summary>Audio and video conversion with FFmpeg, an optional engine the user installs from inside the app.</summary>
 public sealed class FfmpegConverter(EngineStore? store) : IConverter
 {
     public const string EngineId = "ffmpeg";
@@ -27,35 +27,11 @@ public sealed class FfmpegConverter(EngineStore? store) : IConverter
     public async Task<IReadOnlyList<string>> ConvertAsync(ConversionStep step, CancellationToken cancellationToken)
     {
         var exe = store?.ExecutablePath(EngineId) ?? throw new InvalidOperationException("FFmpeg isn't installed.");
-        var info = new ProcessStartInfo(exe)
-        {
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        // Arguments are passed one by one, never through a shell, so a file name can't inject anything.
-        foreach (var arg in new[] { "-nostdin", "-y", "-i", step.InputPath, Audio.Contains(step.To) ? "-vn" : "-sn", step.OutputPath })
-            info.ArgumentList.Add(arg);
-
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("FFmpeg didn't start.");
-        var errors = process.StandardError.ReadToEndAsync(cancellationToken);
-        _ = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-            throw;
-        }
-
-        if (process.ExitCode != 0)
-        {
-            var text = await errors;
-            throw new InvalidDataException("FFmpeg couldn't convert this file." + (text.Length > 0 ? " " + text.Split('\n').LastOrDefault(l => l.Trim().Length > 0)?.Trim() : ""));
-        }
+        var result = await ProcessRunner.RunAsync(exe,
+            ["-nostdin", "-hide_banner", "-y", "-i", step.InputPath, Audio.Contains(step.To) ? "-vn" : "-sn", step.OutputPath],
+            cancellationToken: cancellationToken);
+        if (result.ExitCode != 0 || !File.Exists(step.OutputPath))
+            throw new InvalidDataException($"FFmpeg couldn't convert this file. {result.LastErrorLine}".Trim());
         return [step.OutputPath];
     }
 }

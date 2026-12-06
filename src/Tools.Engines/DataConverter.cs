@@ -17,6 +17,7 @@ public sealed class DataConverter : IConverter
     public IReadOnlyList<ConversionEdge> Edges { get; } =
     [
         new("json", "yaml"), new("yaml", "json"), new("json", "csv"), new("csv", "json"),
+        new("csv", "tsv"), new("tsv", "csv"),
     ];
 
     public EngineStatus GetStatus() => EngineStatus.Ready;
@@ -31,6 +32,8 @@ public sealed class DataConverter : IConverter
             ("yaml", "json") => YamlToJson(input),
             ("json", "csv") => JsonToCsv(input),
             ("csv", "json") => CsvToJson(input),
+            ("csv", "tsv") => WriteDelimited(ParseCsv(input), '\t'),
+            ("tsv", "csv") => WriteDelimited(ParseTsv(input), ','),
             _ => throw new NotSupportedException($"{step.From} to {step.To}"),
         };
         File.WriteAllText(step.OutputPath, output, new UTF8Encoding(false));
@@ -131,6 +134,25 @@ public sealed class DataConverter : IConverter
             return obj;
         });
         return JsonSerializer.Serialize(rows, Pretty);
+    }
+
+    /// <summary>TSV has no quoting: a tab or line break inside a value becomes a space.</summary>
+    public static List<List<string>> ParseTsv(string text) =>
+        text.TrimStart('\uFEFF').Replace("\r\n", "\n").Split('\n')
+            .Select((line, i) => (line, i)).Where(x => x.line.Length > 0 || x.i == 0)
+            .Select(x => x.line.Split('\t').ToList()).Where(r => !(r.Count == 1 && r[0].Length == 0)).ToList();
+
+    public static string WriteDelimited(List<List<string>> rows, char separator)
+    {
+        var sb = new StringBuilder();
+        foreach (var row in rows)
+        {
+            var cells = separator == ','
+                ? row.Select(Quote)
+                : row.Select(c => c.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '));
+            sb.Append(string.Join(separator, cells)).Append("\r\n");
+        }
+        return sb.ToString();
     }
 
     public static List<List<string>> ParseCsv(string text)

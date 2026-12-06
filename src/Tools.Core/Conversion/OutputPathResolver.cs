@@ -5,11 +5,18 @@ namespace Tools.Core.Conversion;
 /// <summary>Picks output names. The source is never overwritten; a taken name gets " (2)", " (3)" and so on.</summary>
 public static class OutputPathResolver
 {
-    public static string Resolve(string sourcePath, string extension, string? folder = null, Func<string, bool>? exists = null)
+    /// <summary>The source's name with a new extension, next to it or in <paramref name="folder"/>.</summary>
+    public static string Resolve(string sourcePath, string extension, string? folder = null, Func<string, bool>? exists = null) =>
+        Named(sourcePath, FormatRegistry.NameWithoutExtension(sourcePath), extension, folder, exists);
+
+    /// <summary>
+    /// A file called <paramref name="name"/>.<paramref name="extension"/> beside <paramref name="sourcePath"/> (or in
+    /// <paramref name="folder"/>), numbered when taken and never the source itself.
+    /// </summary>
+    public static string Named(string sourcePath, string name, string extension, string? folder = null, Func<string, bool>? exists = null)
     {
         exists ??= path => File.Exists(path) || Directory.Exists(path);
         var dir = folder ?? Path.GetDirectoryName(Path.GetFullPath(sourcePath)) ?? ".";
-        var name = FormatRegistry.NameWithoutExtension(sourcePath);
         var ext = extension.TrimStart('.');
 
         var candidate = Path.Combine(dir, $"{name}.{ext}");

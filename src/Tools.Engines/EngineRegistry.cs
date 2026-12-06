@@ -14,7 +14,11 @@ public static class EngineRegistry
         new MarkdownConverter(),
         new DataConverter(),
         new ArchiveConverter(),
+        new SpreadsheetConverter(),
         new FfmpegConverter(optionalEngines),
+        new LibreOfficeConverter(optionalEngines),
+        new PandocConverter(optionalEngines),
+        new TesseractConverter(optionalEngines),
     ];
 
     public static IJobTools CreateJobTools() => new JobTools();
