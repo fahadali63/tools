@@ -9,7 +9,7 @@ public class ImageToolsTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("tools-img").FullName;
     private readonly ToolCatalog _catalog = EngineRegistry.CreateTools();
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => Temp.Delete(_dir);
 
     /// <summary>Left half red, right half blue.</summary>
     private string Picture(string name = "pic.png", int w = 200, int h = 100)

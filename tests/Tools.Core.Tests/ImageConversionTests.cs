@@ -30,7 +30,7 @@ public class ImageConversionTests
             using var decoded = SKBitmap.Decode(result.Output!);
             Assert.Equal(8, decoded.Width);
         }
-        finally { Directory.Delete(dir, true); }
+        finally { Temp.Delete(dir); }
     }
 
     [Fact]

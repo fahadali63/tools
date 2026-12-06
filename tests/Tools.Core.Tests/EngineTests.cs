@@ -11,7 +11,7 @@ public class EngineTests : IDisposable
     private readonly string _dir = Directory.CreateTempSubdirectory("tools-engines").FullName;
     private readonly ConversionService _service = new(new RoutePlanner(EngineRegistry.CreateAll()));
 
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => Temp.Delete(_dir);
 
     private string Write(string name, string text)
     {

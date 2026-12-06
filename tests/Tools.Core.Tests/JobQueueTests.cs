@@ -34,7 +34,7 @@ public class JobQueueTests
             Assert.True(File.Exists(Path.Combine(dir, "a.jpg")));
             Assert.True(File.Exists(Path.Combine(dir, "b.jpg")));
         }
-        finally { Directory.Delete(dir, true); }
+        finally { Temp.Delete(dir); }
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class JobQueueTests
             Assert.Equal(2, job.Results.Count);
             Assert.True(File.Exists(Path.Combine(dir, "ok.jpg")));
         }
-        finally { Directory.Delete(dir, true); }
+        finally { Temp.Delete(dir); }
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class JobQueueTests
             await job.Completion.WaitAsync(TimeSpan.FromSeconds(30));
             Assert.Equal(JobState.Cancelled, job.State);
         }
-        finally { Directory.Delete(dir, true); }
+        finally { Temp.Delete(dir); }
     }
 
     [Fact]

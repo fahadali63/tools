@@ -8,7 +8,7 @@ namespace Tools.Core.Tests;
 public class MediaToolsTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("tools-media").FullName;
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => Temp.Delete(_dir);
 
     /// <summary>FFmpeg from PATH (CI installs it). Tests that need it return early when it's missing.</summary>
     private static readonly string? FfmpegPath = (Environment.GetEnvironmentVariable("PATH") ?? "")

@@ -159,6 +159,18 @@ public sealed class FileTool(
     }
 }
 
+/// <summary>Another name for a tool, so an id people know (such as a JellyKit slug) finds it.</summary>
+public sealed class AliasTool(string id, string name, ITool target) : ITool
+{
+    public string Id => id;
+    public string Name => name;
+    public string Category => target.Category;
+    public ToolInput Input => target.Input;
+    public IReadOnlyList<ToolParam> Params => target.Params;
+    public ITool Target => target;
+    public Task<ToolResult> RunAsync(ToolRequest request, CancellationToken cancellationToken = default) => target.RunAsync(request, cancellationToken);
+}
+
 /// <summary>Every tool, findable by id and grouped by category.</summary>
 public sealed class ToolCatalog
 {

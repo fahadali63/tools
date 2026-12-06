@@ -8,7 +8,7 @@ public class UtilityToolsTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("tools-util").FullName;
     private readonly ToolCatalog _catalog = EngineRegistry.CreateTools();
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => Temp.Delete(_dir);
 
     private async Task<string> Run(string id, string? text = null, params (string Key, string Value)[] values) =>
         (await _catalog.Get(id).RunAsync(new ToolRequest(text, null, values.ToDictionary(v => v.Key, v => v.Value), _dir))).Text!;
@@ -44,6 +44,9 @@ public class UtilityToolsTests : IDisposable
         ["fetch-generator"] = "Accept: application/json",
         ["axios-generator"] = "Accept: application/json",
         ["httpie-generator"] = "Accept: application/json",
+        ["json-schema"] = "{\"a\": [1, 2]}",
+        ["ascii-table"] = "a,b\n1,2",
+        ["git-commands"] = "",
     };
 
     [Fact]

@@ -11,7 +11,7 @@ public class ToolkitTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("tools-kit").FullName;
     private readonly ToolCatalog _catalog = EngineRegistry.CreateTools();
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => Temp.Delete(_dir);
 
     private async Task<string> Run(string id, string? text = null, params (string Key, string Value)[] values)
     {

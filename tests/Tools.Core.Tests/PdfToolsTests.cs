@@ -11,7 +11,7 @@ public class PdfToolsTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("tools-pdf").FullName;
     private readonly ToolCatalog _catalog = EngineRegistry.CreateTools();
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => Temp.Delete(_dir);
 
     /// <summary>A PDF whose page N says "Page N" (and an email on page 1), with pages 200x300 pt.</summary>
     private string Sample(int pages = 4, string name = "s.pdf")

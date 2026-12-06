@@ -11,7 +11,7 @@ namespace Tools.Core.Tests;
 public class EngineInstallerTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("tools-engines-store").FullName;
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => Temp.Delete(_dir);
 
     private sealed class Serve(byte[] body) : HttpMessageHandler
     {

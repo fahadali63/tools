@@ -11,7 +11,7 @@ public class WebAndFileToolsTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("tools-web").FullName;
     private readonly ToolCatalog _catalog = EngineRegistry.CreateTools();
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => Temp.Delete(_dir);
 
     private Task<ToolResult> Run(string id, string? text = null, IReadOnlyList<string>? files = null, params (string Key, string Value)[] values) =>
         _catalog.Get(id).RunAsync(new ToolRequest(text, files, values.ToDictionary(v => v.Key, v => v.Value), _dir));

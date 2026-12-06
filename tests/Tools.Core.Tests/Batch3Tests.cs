@@ -13,7 +13,7 @@ public class Batch3Tests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("tools-b3").FullName;
     private readonly ConversionService _service = new(new RoutePlanner(EngineRegistry.CreateAll()));
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => Temp.Delete(_dir);
 
     private string Png(string name, int w = 40, int h = 30)
     {

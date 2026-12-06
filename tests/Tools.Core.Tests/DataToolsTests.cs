@@ -148,6 +148,6 @@ public class DataToolsTests
             File.WriteAllText(b, "x\nz");
             Assert.Contains("+ z", (await tool.RunAsync(new ToolRequest(null, [a, b]))).Text);
         }
-        finally { Directory.Delete(dir, true); }
+        finally { Temp.Delete(dir); }
     }
 }

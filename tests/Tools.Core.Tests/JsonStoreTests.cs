@@ -19,7 +19,7 @@ public class JsonStoreTests
             Assert.Equal(4, new UserDataStore(dir).Settings.Load().MaxParallelJobs);
             Assert.False(File.Exists(store.Settings.Path + ".tmp"));
         }
-        finally { Directory.Delete(dir, true); }
+        finally { Temp.Delete(dir); }
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class JsonStoreTests
             Assert.Equal(2, store.Settings.Load().MaxParallelJobs);
             Assert.True(File.Exists(store.Settings.Path + ".broken"));
         }
-        finally { Directory.Delete(dir, true); }
+        finally { Temp.Delete(dir); }
     }
 
     [Fact]
