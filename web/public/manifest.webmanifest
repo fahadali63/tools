@@ -1,0 +1,11 @@
+{
+  "name": "HaloConvert",
+  "short_name": "HaloConvert",
+  "description": "Private file converter. Files never leave your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07070b",
+  "theme_color": "#07070b",
+  "icons": [{ "src": "favicon.png", "sizes": "any", "type": "image/png" }]
+}
