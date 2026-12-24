@@ -1,47 +1,183 @@
-# Recast
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.png">
+    <img src="docs/readme/banner-light.png" alt="Recast. Drop anything. Get anything. A file converter that runs on your own device: website, web app, Windows and Android." width="100%">
+  </picture>
+</p>
 
-Drop a file, get it back in the format you need. Images, PDFs, video, audio, documents and data, converted on your own
-device: no uploads, no account. (Its name used to be HaloConvert.)
+<p align="center">
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#the-map">The map</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#folder-structure">Folders</a> ·
+  <a href="#build-it">Build it</a> ·
+  <a href="#how-it-is-tested">Tests</a>
+</p>
 
-| | What it is | Where |
+Recast turns photos, PDFs, video, audio, documents and spreadsheets into the format you need. Your files stay on your
+device: nothing is uploaded and there is no account.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screens-dark.png">
+  <img src="docs/readme/screens-light.png" alt="Recast on a computer and on a phone, each showing the formats a file can become." width="100%">
+</picture>
+
+## What it does
+
+| | Turns into | Also |
 |---|---|---|
-| Website | The landing page | `web/index.html`, served at `/` |
-| Web app | The converter in a browser, also offline | `web/app/`, served at `/app/` |
-| Windows app | The same interface with a drop tray, Explorer menu, hotkey, watched folders and bigger engines | `src/Recast.Windows` |
-| Android app | The same interface, in the share menu | `src/Recast.Android` |
+| **Images** (HEIC, JPG, PNG, WEBP, AVIF, SVG...) | JPG, PNG, WEBP, AVIF, PDF, ICO... | compress, resize, rotate, strip metadata, copy text |
+| **PDF** | PNG, JPG, text | split, merge, rotate, page numbers, watermark |
+| **Video** | MP4, WEBM, MOV, MKV, GIF, MP3 | trim, mute, compress |
+| **Audio** | MP3, WAV, M4A, OGG, FLAC | trim, louder, fade |
+| **Documents** (Word, Markdown, HTML) | PDF, HTML, Markdown, text | |
+| **Data** (Excel, CSV, JSON, YAML) | each other | |
 
-All four use one design system (`web/src/index.css`, `web/src/ui`), with light and dark in two looks.
+| Where | What makes it different |
+|---|---|
+| **Web app** | Nothing to install. Works offline after the first visit. |
+| **Windows** | A tray appears at the bottom of the screen while you drag a file. Right-click in Explorer, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Space</kbd>, watched folders, and optional bigger engines. |
+| **Android** | Share a file to Recast from any app. Results land in Downloads. |
 
-## How it fits together
+## The map
 
-- `web/`: the interface and the converters that run inside a page (React, FFmpeg and Tesseract as WebAssembly).
-- `src/Recast.Host`: puts the .NET engines behind that interface with small JSON messages. The apps are thin shells around it.
-- `src/Tools.Core`, `src/Tools.Engines`: formats, route planner, queue, converters and tools. An engine declares simple steps like
-  `docx -> pdf`; the planner chains them.
-- `src/Tools.Cli`: `tools convert png photo.jpg`, `tools formats jpg`.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/map-dark.png">
+  <img src="docs/readme/map-light.png" alt="Map of the project. The website, web app, Windows app and Android app share one interface in web/src. Converting happens inside the page (web/src/engines) or, in the apps, in src/Recast.Host with Tools.Core and Tools.Engines. Installer, tests, builds and brand hold it together." width="100%">
+</picture>
 
-In the apps the .NET engines go first, and the page's converters fill the gaps: HEIC photos, scanned pages, and video while
-FFmpeg isn't installed.
+## How it works
 
-## Build
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/flow-dark.png">
+  <img src="docs/readme/flow-light.png" alt="What happens to a file: drop, plan, queue, route, convert, save." width="100%">
+</picture>
 
-Needs the .NET 10 SDK and Node 22.
+In a browser, everything happens inside the page. In the apps, the same page talks to a small .NET host with JSON messages:
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant UI as Interface<br/>web/src
+    participant Host as Host<br/>src/Recast.Host
+    participant Engines as Engines<br/>src/Tools.*
+    You->>UI: drop photo.jpg
+    UI->>Host: plan
+    Host-->>UI: what the native engines can make
+    Note over UI: adds what the page's own<br/>engines can make
+    You->>UI: pick PNG
+    UI->>Host: convert
+    Host->>Engines: shortest route
+    Engines-->>Host: progress, then the file
+    Host-->>UI: progress, saved path
+    UI-->>You: Saved photo.png
+```
+
+Three ideas carry the rest:
+
+- **Two sets of engines, one list.** Native engines go first. The page's engines fill the gaps, such as HEIC photos, scanned
+  pages, and video while FFmpeg isn't installed.
+- **Routes, not pairs.** An engine only declares short steps like `docx → pdf`. The planner chains up to three of them, so one
+  new step opens many conversions.
+- **Thin shells.** `IShell` is all a platform has to provide: file pickers, folders, sharing and system switches. A new
+  platform doesn't touch the converters or the screens.
+
+## Folder structure
 
 ```
-cd web && npm ci && npm run build && cd ..                                   # interface, needed by both apps
+tools/
+├── web/                          the interface, the website and the web app
+│   ├── index.html                website, served at /
+│   ├── app/index.html            web app, served at /app/
+│   ├── src/
+│   │   ├── index.css             colours, type and shapes: light and dark, two looks
+│   │   ├── site/                 the landing page
+│   │   ├── pages/                Drop, Queue, History, Tools, Insights, Watched, Engines, Settings, Welcome
+│   │   ├── ui/                   shared parts: tray, rows, sidebar, folder art, icons
+│   │   ├── core/                 queue, settings, history, and the link to the browser or the apps
+│   │   ├── engines/              converters that run in the page: image, pdf, media, ocr, docs, data, archive
+│   │   ├── lib/                  the list of formats
+│   │   └── sw.js                 makes the web app work offline
+│   ├── public/                   icons and web manifest
+│   └── scripts/                  draws the icons and this README's pictures
+│
+├── src/
+│   ├── Recast.Windows/           Windows app: window, drop tray, notification icon, hotkey, Explorer menu
+│   ├── Recast.Android/           Android app: web view, share menu, file picker
+│   ├── Recast.Host/              answers the interface: plan, convert, watch folders, engines, settings
+│   ├── Tools.Core/               no screens and no converters, only the rules
+│   │   ├── Conversion/           route planner, job queue, file naming
+│   │   ├── Formats/              every format and its extensions
+│   │   ├── Engines/              downloads optional engines and checks their fingerprint
+│   │   ├── Watching/             watched folders
+│   │   ├── Toolkit/              text, colour, date, maths and developer tools
+│   │   └── Storage/              settings and history on disk
+│   ├── Tools.Engines/            the converters: Skia, PDFium, FFmpeg, LibreOffice, Pandoc, Tesseract...
+│   │   ├── Toolkit/              image, PDF, video and file tools
+│   │   └── engines.json          where the optional engines come from
+│   └── Tools.Cli/                the same engines on the command line
+│
+├── installer/Recast.iss          Windows installer
+├── tests/
+│   ├── Tools.Core.Tests/         unit tests
+│   ├── windows/                  installs the app, uses it, uninstalls it
+│   ├── android/                  uses the app on an emulator
+│   ├── Recast.Windows.Checks/    drags a real file out of Explorer onto the tray
+│   ├── Recast.Server/            runs the apps' interface on any computer, for development
+│   ├── samples/                  the files the tests convert
+│   └── verify.py                 opens every result with a second program
+│
+├── brand/                        the app icon in every size
+├── docs/                         research notes and this README's pictures
+└── .github/workflows/            ci.yml builds and tests, web.yml publishes the site from main
+```
+
+**Where to start:** a colour or a button is in `web/src/index.css` and `web/src/ui`. A new conversion is a class in
+`src/Tools.Engines` for the apps, or an entry in `web/src/engines` for the page. A format's name is in
+`src/Tools.Core/Formats` and `web/src/lib/formats.ts`.
+
+## Build it
+
+You need Node 22, and for the apps the .NET 10 SDK.
+
+**Website and web app**
+
+```bash
+cd web
+npm ci
+npm run dev        # develop
+npm run build      # result in web/dist, which both apps need
+```
+
+**Windows app and installer** (the installer needs Windows and Inno Setup 6)
+
+```powershell
 dotnet publish src/Recast.Windows -c Release -r win-x64 --self-contained -o publish/win-x64
-iscc /DAppVersion=1.0.0 /DSourceDir=..\publish\win-x64 installer\Recast.iss    # on Windows, with Inno Setup 6
-dotnet publish src/Recast.Android -c Release -o publish/android              # needs: dotnet workload install android
+iscc /DAppVersion=1.0.0 /DSourceDir=..\publish\win-x64 installer\Recast.iss
 ```
 
-`cd web && npm run dev` starts the website and the web app. To work on the apps' interface without Windows, run
-`dotnet run --project tests/Recast.Server -- 5301 web/dist <folder>` and open `/app/?bridge=5301` on the dev server.
+**Android app**
 
-## Tests
+```bash
+dotnet workload install android
+dotnet publish src/Recast.Android -c Release -o publish/android
+```
 
-- `dotnet test tests/Tools.Core.Tests` (on Linux, install a font first: some tests read text back from drawn pages).
-- `tests/windows`: CI installs the real installer, uses the app, drags a file out of Explorer, and uninstalls it.
-- `tests/android`: CI shares files to the app on an emulator.
-- `tests/verify.py` opens every converted file with a second program.
+**Work on the apps' interface without Windows or a phone**
 
-`docs/blueprint.md` holds the research this started from.
+```bash
+dotnet run --project tests/Recast.Server -- 5301 web/dist /tmp/recast
+# then open /app/?bridge=5301 on the dev server
+```
+
+## How it is tested
+
+Every push runs the unit tests and builds both apps. On a real Windows machine it then installs Recast over an old version,
+converts files through the window, drags a file from Explorer onto the tray, tries the native conversions on every sample, and
+uninstalls it again. On an Android emulator it shares files to the app. Afterwards `tests/verify.py` opens the results with
+other programs.
+
+`dotnet test tests/Tools.Core.Tests` runs the unit tests alone. On Linux, install a font first: some of them read text back
+from drawn pages.
+
+<sub>Recast used to be called HaloConvert. Fonts: Bricolage Grotesque and Geist (OFL). Icons: Lucide (ISC).</sub>
