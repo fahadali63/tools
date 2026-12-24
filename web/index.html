@@ -1,16 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="prism" data-mode="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#07070b" />
-    <meta name="description" content="Convert images, PDFs, video, audio, documents and data in your browser. Files never leave your device." />
+    <meta name="theme-color" content="#eeedf3" />
+    <meta name="description" content="Recast turns photos, PDFs, video, audio and spreadsheets into the format you need, on your own device. Nothing is uploaded." />
+    <meta property="og:title" content="Recast. Drop anything, get anything." />
+    <meta property="og:description" content="A private file converter that runs on your own device." />
+    <meta property="og:type" content="website" />
     <link rel="icon" href="/favicon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <title>HaloConvert · Private file converter</title>
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <title>Recast. Drop anything, get anything.</title>
+    <script>
+      try {
+        var s = JSON.parse(localStorage.getItem("recast.settings") || "{}"), d = document.documentElement;
+        if (s.look) d.dataset.look = s.look;
+        d.dataset.mode = s.mode === "dark" || (s.mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/site/main.tsx"></script>
   </body>
 </html>

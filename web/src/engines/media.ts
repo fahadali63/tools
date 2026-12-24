@@ -45,10 +45,25 @@ const serial = <T,>(fn: () => Promise<T>) => {
 };
 
 let counter = 0;
+let current: File | null = null;
+const cancelled = new WeakSet<File>();
+
+/** Stops work on a file. A running FFmpeg can only be stopped by ending it; it loads again on next use. */
+export function cancel(file: File) {
+  cancelled.add(file);
+  if (current !== file || !instance) return;
+  instance.terminate();
+  instance = null;
+  loading = null;
+  setStatus("idle");
+}
 
 /** Runs ffmpeg with `args` between the input and output names. */
 export function run(file: File, args: string[], outExt: string, progress: Progress, outName?: string): Promise<Out> {
+  cancelled.delete(file);
   return serial(async () => {
+    if (cancelled.has(file)) throw new UserError("Cancelled.");
+    current = file;
     progress(0, "Loading the audio and video engine…");
     const ff = await loadFFmpeg();
     const id = ++counter;
@@ -71,6 +86,7 @@ export function run(file: File, args: string[], outExt: string, progress: Progre
       if (typeof data === "string" || data.length === 0) throw new UserError(explain(log, file.name));
       return { name: outName ?? `${stemOf(file.name)}.${outExt}`, blob: new Blob([data as BlobPart], { type: MIME[outExt] ?? "application/octet-stream" }) };
     } finally {
+      current = null;
       ff.off("progress", onProgress);
       ff.off("log", onLog);
       await ff.deleteFile(input).catch(() => {});

@@ -1,5 +1,5 @@
-import { categoryOf, extOf, formatOf, MIME, stemOf, type Category } from "../lib/formats";
-import { settings } from "../lib/store";
+import { categoryOf, formatOf, MIME, stemOf, type Category } from "../lib/formats";
+import { settings } from "../core/store";
 import * as archive from "./archive";
 import * as data from "./data";
 import * as docs from "./docs";
@@ -181,7 +181,7 @@ const zipAll = (count: number): Choice => ({
     progress(0.1, "Packing…");
     const blob = await archive.zip(files.map((f) => ({ name: f.name, blob: f })));
     progress(1);
-    return [{ name: `${files.length > 1 ? "HaloConvert-files" : stemOf(files[0].name)}.zip`, blob }];
+    return [{ name: `${files.length > 1 ? "recast-files" : stemOf(files[0].name)}.zip`, blob }];
   },
 });
 
@@ -192,8 +192,8 @@ function targetsFor(name: string, avif: boolean): Choice[] {
   const without = (list: string[]) => list.filter((t) => t !== from);
   switch (cat) {
     case "image": {
-      const list = without(["png", "jpg", "webp", ...(avif ? ["avif"] : []), "bmp", "ico"]).map(convertImage);
-      return [...list, imagesToPdfEach, ocrChoice];
+      const first = from === "png" || from === "jpg" ? ["webp", "jpg", "png"] : ["jpg", "webp", "png"];
+      return [...without(first).map(convertImage), imagesToPdfEach, ...without([...(avif ? ["avif"] : []), "bmp", "ico"]).map(convertImage), ocrChoice];
     }
     case "pdf":
       return [convertPdf("png"), convertPdf("jpg"), convertPdf("txt")];
@@ -211,8 +211,6 @@ function targetsFor(name: string, avif: boolean): Choice[] {
       return [];
   }
 }
-
-export const MAX_SLICES = 10;
 
 export async function frontRing(files: File[]): Promise<Choice[]> {
   const avif = await img.canEncodeAvif();
@@ -409,7 +407,7 @@ function audioActions(): Choice[] {
     ff("Speed", "Speed", (p, f) => ({ ext: audioKeep(f).ext, args: ["-af", `atempo=${[0.75, 1.25, 1.5][p]}`, ...audioKeep(f).enc] }),
       [{ label: "0.75×" }, { label: "1.25×" }, { label: "1.5×" }], { defaultPreset: 1 }),
     ff("Silence", "Silence", (_p, f) => ({ ext: audioKeep(f).ext, args: ["-af", "silenceremove=start_periods=1:start_threshold=-50dB:stop_periods=-1:stop_threshold=-50dB:stop_duration=0.6", ...audioKeep(f).enc] }), undefined, { icon: "Mute" }),
-    ff("Waveform", "Waveform", () => ({ ext: "png", args: ["-filter_complex", "showwavespic=s=1600x400:colors=0xF36A7E", "-frames:v", "1"] }), undefined, { icon: "Images" }),
+    ff("Waveform", "Waveform", () => ({ ext: "png", args: ["-filter_complex", "showwavespic=s=1600x400:colors=0x6A3BFF", "-frames:v", "1"] }), undefined, { icon: "Images" }),
   ];
 }
 
@@ -418,7 +416,7 @@ async function sha256(f: File) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function otherActions(): Choice[] {
+export function otherActions(): Choice[] {
   return [
     {
       id: "Hash", label: "Hash", icon: "Hash", kind: "action", engine: "Built in", route: () => "SHA-256",
@@ -453,8 +451,3 @@ export function backRing(files: File[]): Choice[] {
     default: return otherActions();
   }
 }
-
-export const describeFiles = (files: File[]) => {
-  const exts = [...new Set(files.map((f) => (extOf(f.name) || "file").toUpperCase()))];
-  return `${files.length} ${files.length === 1 ? "File" : "Files"} (${exts.length > 2 ? "mixed" : exts.map((e) => `.${e}`).join(", ")})`;
-};

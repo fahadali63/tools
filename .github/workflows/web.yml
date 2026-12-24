@@ -1,6 +1,6 @@
 name: Website
 
-# Builds the HaloConvert website (web/) and publishes it to GitHub Pages.
+# Builds the Recast website (web/) and publishes it to GitHub Pages.
 on:
   push:
     branches: [main]

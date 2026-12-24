@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-look="prism" data-mode="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#eeedf3" />
+    <meta name="description" content="Drop any file, get any format. Images, PDFs, video, audio, documents and data convert in your browser." />
+    <link rel="icon" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Recast</title>
+    <script>
+      // Paint in the saved colours from the first frame.
+      try {
+        var s = JSON.parse(localStorage.getItem("recast.settings") || "{}"), d = document.documentElement;
+        if (s.look) d.dataset.look = s.look;
+        d.dataset.mode = s.mode === "dark" || (s.mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
