@@ -241,7 +241,8 @@ internal sealed class Pages(Activity activity, Func<RecastHost> host) : WebViewC
                 return host().MayRead(file) ? Reply("application/octet-stream", File.OpenRead(file)) : Missing();
             }
             var asset = "web" + (path.EndsWith('/') ? path + "index.html" : path);
-            return Reply(Mime.Of(asset), Asset(asset));
+            // Android wants the bare type here; "; charset" would turn the page into plain text.
+            return Reply(Mime.Of(asset).Split(';')[0], Asset(asset));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Java.IO.IOException) { return Missing(); }
     }

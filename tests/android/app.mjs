@@ -22,7 +22,13 @@ const [device] = await _android.devices();
 const page = await until(async () => (await device.webView({ pkg: app }, { timeout: 20000 })).page(), 60000);
 if (!page) { picture("no-page"); console.log(adb("logcat", "-d", "-t", "300")); console.log("FAIL the interface never started"); process.exit(1); }
 page.on("pageerror", (e) => ok("no script errors", false, e.message));
-await page.waitForSelector("h1, h2");
+page.on("console", (m) => { if (m.type() === "error") console.log("console:", m.text().slice(0, 300)); });
+if (!(await page.waitForSelector("h1, h2", { timeout: 45000 }).catch(() => null))) {
+  picture("empty-page");
+  console.log("page:", page.url(), (await page.content()).slice(0, 1500));
+  console.log(adb("logcat", "-d").split("\n").filter((l) => /chromium|recast|mono|dotnet|AndroidRuntime/i.test(l)).slice(-80).join("\n"));
+  ok("the interface shows", false); process.exit(1);
+}
 await wait(2500);
 picture("android-1-first-run");
 await page.evaluate(() => { localStorage["recast.settings"] = JSON.stringify({ onboarded: true, name: "" }); location.hash = "#/drop"; location.reload(); });
