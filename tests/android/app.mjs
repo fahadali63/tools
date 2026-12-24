@@ -62,7 +62,7 @@ async function share(name, label, expect, ms = 60000) {
 await share("IMG_2041.heic", "JPG", "IMG_2041.jpg", 90000);
 await share("photo.jpg", "WEBP", "photo.webp");
 await share("Contract-v3.docx", "PDF", "Contract-v3.pdf");
-await share("Quarterly-report.pdf", "PNG", "Quarterly-report.png");
+await share("Quarterly-report.pdf", "PNG", "Quarterly-report-5.png");
 await share("Budget.xlsx", "CSV", "Budget.csv");
 await share("Lahore-walk.mov", "MP4", "Lahore-walk.mp4", 300000);
 await share("voice-note.m4a", "MP3", "voice-note.mp3", 120000);
@@ -77,6 +77,7 @@ for (const name of ["queue", "tools", "history", "engines", "settings"]) {
 const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
 adb("shell", "cmd", "uimode", "night", "yes");
 ok("follows the phone into dark mode", !!(await until(async () => (await mode()) === "dark", 15000))); await wait(1500); picture("android-dark");
+await page.reload(); await page.waitForSelector(".tabbar"); ok("opens dark on a dark phone", (await mode()) === "dark");
 adb("shell", "cmd", "uimode", "night", "no");
 ok("and back to light", !!(await until(async () => (await mode()) === "light", 15000)));
 adb("shell", "input", "keyevent", "4"); await wait(800);

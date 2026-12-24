@@ -14,7 +14,7 @@
       try {
         var s = JSON.parse(localStorage.getItem("recast.settings") || "{}"), d = document.documentElement;
         if (s.look) d.dataset.look = s.look;
-        d.dataset.mode = s.mode === "dark" || (s.mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+        d.dataset.mode = s.mode === "dark" || (s.mode !== "light" && (window.RecastAndroid ? RecastAndroid.night() : matchMedia("(prefers-color-scheme: dark)").matches)) ? "dark" : "light";
       } catch (e) {}
     </script>
   </head>

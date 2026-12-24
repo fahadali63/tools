@@ -4,8 +4,8 @@ import { UserError, type Out, type Progress } from "./types";
 /** PDF reading with PDF.js and editing with pdf-lib, both entirely in the page. */
 
 async function pdfjs() {
-  const lib = await import("pdfjs-dist");
-  const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+  const lib = await import("pdfjs-dist/legacy/build/pdf.mjs"); // the build that brings along what older phones and browsers lack
+  const worker = (await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")).default;
   lib.GlobalWorkerOptions.workerSrc = worker;
   return lib;
 }

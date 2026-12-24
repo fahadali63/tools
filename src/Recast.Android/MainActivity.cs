@@ -33,6 +33,7 @@ public sealed class MainActivity : Activity, View.IOnApplyWindowInsetsListener
     {
         base.OnCreate(saved);
         ClearOpened();
+        _night = IsNight(Resources?.Configuration);
         _host = new RecastHost(new AndroidShell(this), Path.Combine(FilesDir!.AbsolutePath, "data"));
         _host.Send += Post;
 
@@ -47,7 +48,7 @@ public sealed class MainActivity : Activity, View.IOnApplyWindowInsetsListener
         s.AllowContentAccess = false;
         s.TextZoom = 100;
         _web.SetWebViewClient(new Pages(this, () => _host));
-        _web.AddJavascriptInterface(new Bridge(m => _ = Answer(m)), "RecastAndroid");
+        _web.AddJavascriptInterface(new Bridge(m => _ = Answer(m), () => _night), "RecastAndroid");
         _root = new FrameLayout(this);
         _root.AddView(_web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         _root.SetOnApplyWindowInsetsListener(this);
@@ -60,11 +61,14 @@ public sealed class MainActivity : Activity, View.IOnApplyWindowInsetsListener
         if (saved is null) Take(Intent);
     }
 
-    // The activity stays alive when the phone switches between light and dark; the page reads the mode from the theme.
+    // The activity stays alive when the phone switches between light and dark, so the page is told.
+    private volatile bool _night;
+    private static bool IsNight(global::Android.Content.Res.Configuration? c) => c is not null && (c.UiMode & global::Android.Content.Res.UiMode.NightMask) == global::Android.Content.Res.UiMode.NightYes;
     public override void OnConfigurationChanged(global::Android.Content.Res.Configuration newConfig)
     {
-        if (OperatingSystem.IsAndroidVersionAtLeast(29)) Theme?.Rebase();
         base.OnConfigurationChanged(newConfig);
+        _night = IsNight(newConfig);
+        _web.EvaluateJavascript("window.recastNight&&recastNight()", null);
     }
 
     protected override void OnNewIntent(Intent? intent) { base.OnNewIntent(intent); Take(intent); }
@@ -83,10 +87,13 @@ public sealed class MainActivity : Activity, View.IOnApplyWindowInsetsListener
     private async Task Answer(string message) => Post(await Task.Run(() => _host.Handle(message)));
     private void Post(string message) => RunOnUiThread(() => { if (!IsDestroyed) _web.EvaluateJavascript($"window.recastReceive&&recastReceive({JsonSerializer.Serialize(message)})", null); });
 
-    private sealed class Bridge(Action<string> got) : Java.Lang.Object
+    private sealed class Bridge(Action<string> got, Func<bool> night) : Java.Lang.Object
     {
         [JavascriptInterface, Export("post")]
         public void Post(string message) => got(message);
+
+        [JavascriptInterface, Export("night")]
+        public bool Night() => night();
     }
 
     // Keep the page clear of the status bar, the camera, the navigation bar and the keyboard.

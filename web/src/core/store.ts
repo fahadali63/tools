@@ -84,9 +84,12 @@ export const fromLabel = (names: string[]) => {
 /** Puts the chosen look and mode on the page. */
 export function applyTheme() {
   const dark = matchMedia("(prefers-color-scheme: dark)");
+  // Android's web view doesn't notice when the phone switches, so the app says so itself.
+  const w = window as Window & { RecastAndroid?: { night(): boolean }; recastNight?: () => void };
+  const night = () => w.RecastAndroid?.night() ?? dark.matches;
   const put = () => {
     const s = settings.get();
-    const mode = s.mode === "system" ? (dark.matches ? "dark" : "light") : s.mode;
+    const mode = s.mode === "system" ? (night() ? "dark" : "light") : s.mode;
     document.documentElement.dataset.look = s.look;
     document.documentElement.dataset.mode = mode;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim());
@@ -95,5 +98,6 @@ export function applyTheme() {
   put();
   settings.subscribe(put);
   dark.addEventListener("change", put);
+  w.recastNight = put;
 }
 export const themeListeners = new Set<(look: string, mode: string) => void>();
