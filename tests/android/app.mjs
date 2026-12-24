@@ -14,7 +14,9 @@ const ok = (name, pass, extra = "") => { console.log(pass ? "ok  " : "FAIL", nam
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { const v = await fn(); if (v) return v; } catch { /* not yet */ } await wait(300); } return null; };
 
-adb("root"); await wait(3000); adb("wait-for-device");
+// A phone that has just started drops its connection a few times before it settles.
+if (!(await until(() => { adb("wait-for-device"); return adb("shell", "service check package").includes(": found"); }, 60000))) throw new Error("The emulator never settled.");
+await until(() => (adb("root"), true), 60000); await wait(3000); adb("wait-for-device");
 adb("install", "-r", apk);
 adb("logcat", "-c");
 adb("shell", "am", "start", "-W", "-n", `${app}/.MainActivity`);
