@@ -9,7 +9,7 @@
     <PackageReference Include="ExcelDataReader" Version="3.*" />
     <PackageReference Include="System.Text.Encoding.CodePages" Version="10.*" />
     <PackageReference Include="Markdig" Version="0.*" />
-    <PackageReference Include="YamlDotNet" Version="16.*" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <PackageReference Include="PdfPig" Version="0.1.*" />
     <PackageReference Include="PDFtoImage" Version="5.*" />
     <!-- PdfSharpCore (MIT) edits PDFs in place: rotate, protect, unlock, stamp, n-up. Its image code is never used;

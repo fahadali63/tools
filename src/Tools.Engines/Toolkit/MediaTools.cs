@@ -24,7 +24,7 @@ public sealed partial class Ffmpeg(Func<string?> locate)
     /// <summary>Runs FFmpeg with <paramref name="args"/> (which name the output). Fails with FFmpeg's own last error line.</summary>
     public async Task RunAsync(IEnumerable<string> args, string? mustExist, CancellationToken ct)
     {
-        var result = await ProcessRunner.RunAsync(Exe, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", .. args], cancellationToken: ct);
+        var result = await ProcessRunner.RunAsync(Exe, ["-nostdin", "-hide_banner", .. WorkProgress.Current is null ? (string[])["-loglevel", "error"] : [], "-y", .. args], cancellationToken: ct);
         if (result.ExitCode == 0 && (mustExist is null || File.Exists(mustExist))) return;
         if (mustExist is not null) try { File.Delete(mustExist); } catch (IOException) { }
         throw new ToolException($"FFmpeg couldn't do this. {result.LastErrorLine}".Trim());

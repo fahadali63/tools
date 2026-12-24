@@ -3,6 +3,7 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+
 jobs:
   build-test:
     runs-on: windows-latest
@@ -18,79 +19,78 @@ jobs:
       - run: dotnet test tests/Tools.Core.Tests -c Release --no-build
 
   windows-app:
-    # The test build for Windows: a portable zip, an installer, and screenshots of every screen.
-    needs: build-test
+    # The Windows build: an installer and a portable zip. The installer is really installed, the app is really used, and
+    # then it is uninstalled. Nothing is released from here.
     runs-on: windows-latest
     env:
-      VERSION: 0.1.${{ github.run_number }}
+      VERSION: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Publish (self-contained, win-x64)
-        run: dotnet publish src/HaloConvert.Desktop/HaloConvert.Desktop.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64 -p:Version=${{ env.VERSION }}
-      - name: Start-up check
-        shell: pwsh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Interface
+        working-directory: web
         run: |
-          $data = Join-Path $env:RUNNER_TEMP "halo-data"
-          $p = Start-Process publish/win-x64/HaloConvert.exe -PassThru
-          Start-Sleep -Seconds 12
-          if ($p.HasExited) { throw "HaloConvert quit on start (exit code $($p.ExitCode))" }
-          "HaloConvert is running after 12 seconds"
-          Stop-Process -Id $p.Id -Force
-      - name: Portable zip
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Publish (self-contained, win-x64)
+        run: dotnet publish src/Recast.Windows -c Release -r win-x64 --self-contained true -o publish/win-x64 -p:Version=${{ env.VERSION }}
+      - name: Portable zip and installer
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path publish/win-x64/* -DestinationPath "dist/HaloConvert-$env:VERSION-win-x64-portable.zip"
-      - name: Installer
-        shell: pwsh
-        run: |
-          choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" "/DSourceDir=..\publish\win-x64" installer\HaloConvert.iss
+          Compress-Archive -Path publish/win-x64/* -DestinationPath "dist/Recast-$env:VERSION-win-x64-portable.zip"
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$env:VERSION" "/DSourceDir=..\publish\win-x64" installer\Recast.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
-      - name: Screenshots
+          Get-ChildItem dist | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+      - name: Install over an old HaloConvert
+        shell: pwsh
+        run: ./tests/windows/install.ps1 -Setup "dist/Recast-$env:VERSION-Setup.exe" -Version $env:VERSION
+      - name: Test programs
         shell: pwsh
         run: |
-          dotnet run --project tests/HaloConvert.Shots -c Release -- shots (Get-ChildItem tests/HaloConvert.Shots/samples/*.png | ForEach-Object { $_.FullName })
+          dotnet build tests/Recast.Windows.Checks -c Release -o checks
+          npm install --no-save --no-audit --no-fund --prefix tests/windows playwright-core@1.56.1
+          pip install --quiet pillow pillow-heif openpyxl pypdf
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
+      - name: Use the installed app
+        shell: pwsh
+        run: node tests/windows/app.mjs "$env:LOCALAPPDATA/Programs/Recast/Recast.exe" checks/Recast.Windows.Checks.exe out
+      - name: Open every result with other programs
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          python -X utf8 tests/verify.py out/work/by-hand
+          $first = $LASTEXITCODE
+          python -X utf8 tests/verify.py out/work/all
+          if ($first -or $LASTEXITCODE) { exit 1 }
+      - name: Drop tray pictures
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: checks/Recast.Windows.Checks.exe trays out/shots
+      - name: Uninstall
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./tests/windows/uninstall.ps1
+      - name: Contact sheet in the log
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: python tests/windows/sheet.py out/shots
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
-          name: HaloConvert-${{ env.VERSION }}-windows
+          name: Recast-${{ env.VERSION }}-windows
           path: dist/*
           compression-level: 0
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
-          name: HaloConvert-${{ env.VERSION }}-screenshots
-          path: shots/*.png
-
-  android-app:
-    # The test build for Android: an APK to install directly on a phone.
-    needs: build-test
-    runs-on: ubuntu-latest
-    env:
-      VERSION: 0.1.${{ github.run_number }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - run: dotnet workload install android
-      - name: Android SDK parts
-        run: dotnet build src/HaloConvert.Android -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory=$ANDROID_HOME -p:AcceptAndroidSDKLicenses=True
-      - name: Build APK
-        run: |
-          dotnet publish src/HaloConvert.Android -c Release -f net10.0-android -p:AndroidSdkDirectory=$ANDROID_HOME \
-            -p:ApplicationDisplayVersion=$VERSION -p:ApplicationVersion=${{ github.run_number }} -o publish/android
-          mkdir -p dist
-          cp publish/android/*-Signed.apk "dist/HaloConvert-$VERSION-android.apk"
-          ls -la dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HaloConvert-${{ env.VERSION }}-android
-          path: dist/*.apk
-          compression-level: 0
+          name: Recast-${{ env.VERSION }}-windows-screenshots
+          path: out/shots/*.png

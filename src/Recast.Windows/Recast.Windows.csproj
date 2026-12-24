@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Recast</AssemblyName>
+    <RootNamespace>Recast.Windows</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Recast.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Recast</Product>
+    <Company>Recast</Company>
+    <Description>Recast</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Recast.Host\Recast.Host.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <Resource Include="Fonts\*.ttf" />
+    <Resource Include="Recast.ico" />
+    <InternalsVisibleTo Include="Recast.Windows.Checks" />
+    <!-- WinForms is only here for the notification-area icon. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <!-- The interface, built by "npm run build" in web/. The marketing page and the offline worker stay out. -->
+  <ItemGroup>
+    <WebFile Include="..\..\web\dist\**\*" Exclude="..\..\web\dist\index.html;..\..\web\dist\sw.js;..\..\web\dist\manifest.webmanifest" />
+    <Content Include="@(WebFile)" Link="web\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckWeb" BeforeTargets="Publish" Condition="!Exists('..\..\web\dist\app\index.html')">
+    <Error Text="Build the interface first: cd web, npm ci, npm run build." />
+  </Target>
+</Project>

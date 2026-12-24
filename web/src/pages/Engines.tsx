@@ -1,8 +1,8 @@
-import { Check, Cpu, RefreshCw } from "lucide-react";
+import { Check, Cpu, RefreshCw, Trash2 } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { backend } from "../core/backend";
 import type { Engine } from "../core/types";
-import { Chip, toast, TopBar, Track } from "../ui/kit";
+import { Chip, More, toast, TopBar, Track } from "../ui/kit";
 
 let snap: Engine[] | null = null;
 const get = () => { const now = backend.engines(); if (!snap || JSON.stringify(snap) !== JSON.stringify(now)) snap = now; return snap; };
@@ -30,6 +30,7 @@ function Card({ e, web }: { e: Engine; web: boolean }) {
           : e.state === "loading" ? <Chip tone="brand" icon={RefreshCw} spin>{web ? "Loading" : "Downloading"}</Chip>
           : e.state === "unavailable" ? <Chip tone="mute">Not here</Chip>
           : <button className="btn btn-primary btn-s" onClick={start}>{e.state === "error" ? "Try again" : web ? "Load now" : `Get${e.size ? ` · ${e.size}` : ""}`}</button>}
+        {backend.removeEngine && e.state === "ready" && <More label={`More for ${e.name}`} items={[{ label: "Remove from this PC", icon: Trash2, bad: true, run: () => void backend.removeEngine!(e.id).then(() => toast(`${e.name} removed`)).catch((x) => toast((x as Error).message, "bad")) }]} />}
       </div>
       <div className="flex items-center gap-2.5">
         <Chip tone="fresh">{e.adds}</Chip>

@@ -2,8 +2,9 @@
   <Project Path="src/Tools.Core/Tools.Core.csproj" />
   <Project Path="src/Tools.Engines/Tools.Engines.csproj" />
   <Project Path="src/Tools.Cli/Tools.Cli.csproj" />
-  <Project Path="src/HaloConvert.App/HaloConvert.App.csproj" />
-  <Project Path="src/HaloConvert.Desktop/HaloConvert.Desktop.csproj" />
+  <Project Path="src/Recast.Host/Recast.Host.csproj" />
+  <Project Path="tests/Recast.Server/Recast.Server.csproj" />
+  <Project Path="src/Recast.Windows/Recast.Windows.csproj" />
   <Project Path="tests/Tools.Core.Tests/Tools.Core.Tests.csproj" />
-  <Project Path="tests/HaloConvert.Shots/HaloConvert.Shots.csproj" />
+  <Project Path="tests/Recast.Windows.Checks/Recast.Windows.Checks.csproj" />
 </Solution>

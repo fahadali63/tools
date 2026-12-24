@@ -2,3 +2,9 @@ bin/
 obj/
 .vs/
 *.user
+node_modules/
+/publish/
+/dist/
+/out/
+/checks/
+TestResults/

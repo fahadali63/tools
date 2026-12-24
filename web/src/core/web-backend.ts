@@ -28,7 +28,7 @@ function toTarget(c: Choice, best: boolean, name: string): Target {
   const isFormat = c.kind === "convert";
   const ext = c.label.toLowerCase();
   const audio = categoryOf(name) === "audio";
-  const same = isFormat ? {} : ACTIONS[c.id] ?? {};
+  const same = isFormat || (audio && c.id === "Mono") ? {} : ACTIONS[c.id] ?? {};
   return {
     id: `${isFormat ? "f" : "a"}:${c.id}`, kind: isFormat ? "format" : "action", label: c.id === "ocr-txt" ? "TXT" : c.id === "merge-pdf" ? "One PDF" : c.label,
     hint: best ? "Best match" : c.id === "ocr-txt" ? "Reads the text" : c.id === "merge-pdf" ? "Merged" : c.id === "unpack" ? "All files" : c.id === "zip-all" ? "Packed" : ext === "m4a" && audio ? "Small" : HINTS[ext],

@@ -1,4 +1,4 @@
-import { Archive, Check, ChevronRight, Command, Cpu, Download, FolderOpen, Gauge, Inbox, type LucideIcon, Layers, MousePointer2, Power, RefreshCcw, ShieldCheck, Trash2, UserRound, ChartColumn, Magnet } from "lucide-react";
+import { Archive, Check, ChevronRight, Cpu, Download, FolderOpen, Gauge, Inbox, Keyboard, type LucideIcon, Layers, MousePointer2, Power, RefreshCcw, ShieldCheck, Trash2, UserRound, ChartColumn, Magnet } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { backend } from "../core/backend";
 import { history, patchSettings, settings } from "../core/store";
@@ -58,7 +58,7 @@ export function SettingsPage() {
           {desk && (
             <Group title="Windows">
               <Row icon={Magnet} label="Drop tray" sub="Drag a file out of a folder and the tray wakes at the bottom of the screen." right={<Switch label="Drop tray" on={native.edgeTray ?? true} set={(v) => put("edgeTray", v)} />} />
-              <Row icon={Command} label="Open with Ctrl Shift Space" sub="Works from any app." right={<Switch label="Open with Ctrl Shift Space" on={native.hotkey ?? true} set={(v) => put("hotkey", v)} />} />
+              <Row icon={Keyboard} label="Open with Ctrl Shift Space" sub="Works from any app." right={<Switch label="Open with Ctrl Shift Space" on={native.hotkey ?? true} set={(v) => put("hotkey", v)} />} />
               <Row icon={MousePointer2} label="Right-click menu" sub="“Convert with Recast” on files in Explorer." right={<Switch label="Right-click menu" on={native.contextMenu ?? false} set={(v) => put("contextMenu", v)} />} />
               <Row icon={Power} label="Start with Windows" sub="Recast waits in the notification area." right={<Switch label="Start with Windows" on={native.startup ?? false} set={(v) => put("startup", v)} />} />
             </Group>

@@ -25,6 +25,7 @@ export type Target = {
   batch?: boolean; // all files go into one job (merge, ZIP)
   blocked?: string; // why it can't run right now, e.g. "Needs FFmpeg"
   engine?: string; // id of the engine to get when blocked
+  page?: boolean; // native apps: runs on the converters inside the page
 };
 
 export type Plan = { formats: Target[]; actions: Target[] };
@@ -68,6 +69,8 @@ export interface Backend {
   engines(): Engine[];
   onEngines(fn: () => void): () => void;
   getEngine(id: string): Promise<void>;
+  /** Only where engines are separate downloads. */
+  removeEngine?(id: string): Promise<void>;
 
   suggestions(): Promise<Suggestion[]>;
 
