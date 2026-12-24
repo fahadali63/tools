@@ -60,6 +60,13 @@ public sealed class MainActivity : Activity, View.IOnApplyWindowInsetsListener
         if (saved is null) Take(Intent);
     }
 
+    // The activity stays alive when the phone switches between light and dark; the page reads the mode from the theme.
+    public override void OnConfigurationChanged(global::Android.Content.Res.Configuration newConfig)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(29)) Theme?.Rebase();
+        base.OnConfigurationChanged(newConfig);
+    }
+
     protected override void OnNewIntent(Intent? intent) { base.OnNewIntent(intent); Take(intent); }
 
     protected override void OnDestroy()

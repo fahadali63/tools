@@ -16,7 +16,6 @@ const until = async (fn, ms = 30000) => { const end = Date.now() + ms; while (Da
 
 // A phone that has just started drops its connection a few times before it settles.
 if (!(await until(() => { adb("wait-for-device"); return adb("shell", "service check package").includes(": found"); }, 60000))) throw new Error("The emulator never settled.");
-await until(() => (adb("root"), true), 60000); await wait(3000); adb("wait-for-device");
 adb("install", "-r", apk);
 adb("logcat", "-c");
 adb("shell", "am", "start", "-W", "-n", `${app}/.MainActivity`);
@@ -68,8 +67,18 @@ await share("Budget.xlsx", "CSV", "Budget.csv");
 await share("Lahore-walk.mov", "MP4", "Lahore-walk.mp4", 300000);
 await share("voice-note.m4a", "MP3", "voice-note.mp3", 120000);
 await share("Scan_0034.pdf", "TXT", "Scan_0034.txt", 180000);
-for (const name of ["queue", "tools", "history", "engines", "settings"]) { await page.evaluate((h) => { location.hash = `#/${h}`; }, name); await wait(1200); picture(`android-page-${name}`); }
-adb("shell", "cmd", "uimode", "night", "yes"); await wait(2000); picture("android-dark");
+for (const name of ["queue", "tools", "history", "engines", "settings"]) {
+  await page.evaluate((h) => { location.hash = `#/${h}`; }, name);
+  const shown = await page.locator("h1", { hasText: new RegExp(name, "i") }).waitFor({ timeout: 20000 }).then(() => true, () => false);
+  ok(`the ${name} page opens`, shown);
+  if (name === "tools") { const n = await until(() => page.getByText(/^Everything else/).textContent({ timeout: 1000 }), 20000); ok("the native tools are listed", !!n, n ?? ""); }
+  await wait(1500); picture(`android-page-${name}`);
+}
+const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
+adb("shell", "cmd", "uimode", "night", "yes");
+ok("follows the phone into dark mode", !!(await until(async () => (await mode()) === "dark", 15000))); await wait(1500); picture("android-dark");
+adb("shell", "cmd", "uimode", "night", "no");
+ok("and back to light", !!(await until(async () => (await mode()) === "light", 15000)));
 adb("shell", "input", "keyevent", "4"); await wait(800);
 ok("back stays in the app or leaves it running", !!adb("shell", `pidof ${app} || true`).trim());
 adb("pull", "/sdcard/Download/Recast/.", results);
