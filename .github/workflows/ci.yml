@@ -123,12 +123,27 @@ jobs:
       - name: Android SDK parts
         run: dotnet build src/Recast.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory=$ANDROID_HOME -p:AcceptAndroidSDKLicenses=True
       - name: Build APK
+        # Signed with Recast's own key when the repository has it, so new versions install over old ones. Pull requests
+        # from forks don't get the key and use a throwaway one.
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          sign=()
+          if [ -n "$KEYSTORE" ]; then
+            printf %s "$KEYSTORE" | base64 -di > "$RUNNER_TEMP/recast.keystore"
+            sign=(-p:AndroidKeyStore=true "-p:AndroidSigningKeyStore=$RUNNER_TEMP/recast.keystore" -p:AndroidSigningKeyAlias=recast
+              -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD)
+          else
+            echo "::notice::No signing key in this build. Its APK can't be released."
+          fi
           dotnet publish src/Recast.Android -c Release -p:AndroidSdkDirectory=$ANDROID_HOME \
-            -p:ApplicationDisplayVersion=$VERSION -p:ApplicationVersion=${{ github.run_number }} -o publish/android
+            -p:ApplicationDisplayVersion=$VERSION -p:ApplicationVersion=${{ github.run_number }} "${sign[@]}" -o publish/android
+          rm -f "$RUNNER_TEMP/recast.keystore"
           mkdir -p dist
           cp publish/android/*-Signed.apk "dist/Recast-$VERSION-android.apk"
           ls -la dist
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "dist/Recast-$VERSION-android.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: Recast-${{ env.VERSION }}-android

@@ -35,6 +35,11 @@ jobs:
           find files -name "*.apk" -exec cp {} out/Recast.apk \;
           test "$(ls out | wc -l)" = 3
           (cd out && sha256sum Recast* | tee SHA256SUMS.txt)
+      - name: The APK carries Recast's own signature
+        # The key's public fingerprint. Phones only accept an update signed with the same key.
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs out/Recast.apk | tee certs.txt
+          grep -q "SHA-256 digest: 43d836aed425d1c6ffa85ddad3b5e52edd5cc216c54dc9b5222e80aefe80c172" certs.txt
       - name: Release
         run: |
           printf '%s\n' "**Windows 10 or 11:** Recast-Setup.exe, or Recast-portable.zip to run it without installing." "**Android 8 or later:** Recast.apk." > notes.md
