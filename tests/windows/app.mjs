@@ -85,7 +85,8 @@ let count = 0;
 for (const set of [...readdirSync(samples).map((n) => [n]), ["photo.jpg", "Quarterly-report.pdf"], ["Quarterly-report.pdf", "Scan_0034.pdf"]]) {
   const paths = set.map((n) => place(n, join(work, "all")));
   const plan = await call("plan", { files: set.map((name) => ({ name })) });
-  const targets = [...plan.formats, ...plan.actions].filter((t) => !t.blocked && !t.fields);
+  // Scans are read by the page's text reader; that one is tried by hand above.
+  const targets = [...plan.formats, ...plan.actions].filter((t) => !t.blocked && !t.fields && !(set[0].startsWith("Scan") && t.label === "TXT"));
   for (const t of targets) {
     try {
       const outs = await call("convert", { job: `t${count}`, paths, target: t.id, option: t.defaultOption ?? 0, input: {} });

@@ -28,7 +28,7 @@ internal static class Checks
     private static void Trays(string folder)
     {
         Directory.CreateDirectory(folder);
-        _ = new Application();
+        _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var photo = Path.GetFullPath("tests/samples/IMG_2041.heic");
         foreach (var (look, mode) in new[] { ("prism", "light"), ("prism", "dark"), ("liquid", "light") })
         {
@@ -122,10 +122,13 @@ internal static class Checks
         Thread.Sleep(600);
         Screen($"{shots}/drag-1-peek.png");
         GetWindowRect(tray, out var r);
-        var scale = (r.Right - r.Left) / 880.0;
+        var scale = (r.Right - r.Left) / 436.0;
+        Console.WriteLine($"Waiting tray is {(r.Right - r.Left) / scale:0} x {(r.Bottom - r.Top) / scale:0}");
         // Onto the pill, which opens the tray, then up to a format.
         Glide(ref x, ref y, (r.Left + r.Right) / 2.0, r.Bottom - 60 * scale, 20);
         for (var i = 0; i < 12; i++) { Thread.Sleep(100); Mouse(1); }
+        GetWindowRect(tray, out r);
+        if ((r.Right - r.Left) / scale < 800) { Console.WriteLine("The tray did not open"); Screen($"{shots}/drag-2-over.png"); Mouse(4); return 5; }
         Glide(ref x, ref y, r.Left + (60 + 24 + 56 + column * 122) * scale, r.Bottom - (28 + 20 + 22 + 18 + 36 + 18 + 14 + 18 + 70) * scale, 20);
         Thread.Sleep(300);
         Mouse(1);

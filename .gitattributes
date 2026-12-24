@@ -1,0 +1,12 @@
+* text=auto
+*.pdf binary
+*.heic binary
+*.mov binary
+*.m4a binary
+*.docx binary
+*.xlsx binary
+*.ttf binary
+*.ico binary
+*.png binary
+*.jpg binary
+tests/samples/** -text

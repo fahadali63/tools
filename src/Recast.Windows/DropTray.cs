@@ -23,7 +23,9 @@ internal sealed class DropTray : Window
     private static readonly FontFamily Sans = new(new Uri("pack://application:,,,/Recast;component/"), "./Fonts/#Geist, Segoe UI");
     private static readonly FontFamily Mono = new(new Uri("pack://application:,,,/Recast;component/"), "./Fonts/#Geist Mono, Consolas");
 
-    private readonly Grid _root = new() { Width = W, Height = H };
+    private readonly Grid _root = new();
+    private Native.RECT _work;
+    private double _scale;
     private readonly DispatcherTimer _watch = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(100) };
     private readonly DispatcherTimer _hide = new();
     private Theme _theme = Theme.Of("prism", "light");
@@ -113,8 +115,16 @@ internal sealed class DropTray : Window
         var info = new Native.MONITORINFO { Size = 40 };
         Native.GetMonitorInfo(monitor, ref info);
         if (Native.GetDpiForMonitor(monitor, 0, out var dpi, out _) != 0) dpi = 96;
-        var scale = dpi / 96.0;
-        int w = (int)(W * scale), h = (int)(H * scale), x = (info.Work.Left + info.Work.Right - w) / 2, y = info.Work.Bottom - h;
+        _scale = dpi / 96.0;
+        _work = info.Work;
+    }
+
+    // While it only peeks, the window is no bigger than its pill, so files can still be dropped on everything around it.
+    private void Fit(Phase phase)
+    {
+        if (_scale == 0) return;
+        var (width, height) = phase == Phase.Peek ? (380 + 2 * Edge, 64 + 2 * Edge) : (W, H);
+        int w = (int)(width * _scale), h = (int)(height * _scale), x = (_work.Left + _work.Right - w) / 2, y = _work.Bottom - h;
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
         // Twice: moving to a screen with another scale makes Windows resize the window once more.
         for (var i = 0; i < 2; i++) Native.SetWindowPos(hwnd, -1, x, y, w, h, Native.SWP_NOACTIVATE);
@@ -157,7 +167,7 @@ internal sealed class DropTray : Window
     internal void Accept(IReadOnlyList<string> files, string? target)
     {
         _files = [.. files];
-        if (target is null) Sink(); else ShowState(new JsonObject { ["state"] = "busy", ["title"] = Named(files), ["text"] = "Starting", ["p"] = 0, ["kind"] = (string?)_plan?["kind"] });
+        if (target is null) Sink(); else ShowState(new JsonObject { ["state"] = "busy", ["title"] = Named(files), ["text"] = "Starting", ["p"] = 0.0, ["kind"] = (string?)_plan?["kind"] });
         Dropped?.Invoke(files, target);
     }
 
@@ -188,6 +198,7 @@ internal sealed class DropTray : Window
         var from = State;
         State = phase;
         _hide.Stop();
+        Fit(phase);
         Draw();
         if (!IsVisible) Show();
         var panel = (FrameworkElement)_root.Children[0];
@@ -382,7 +393,15 @@ internal sealed class DropTray : Window
     /// <summary>Where results go, in the words of the interface.</summary>
     public Func<string> Saves { get; set; } = () => "Nothing leaves this PC.";
 
-    private static string Size(long n) => n >= 1e9 ? $"{n / 1e9:0.0} GB" : n >= 1e6 ? $"{n / 1e6:0.0} MB" : n >= 1e3 ? $"{n / 1e3:0} KB" : $"{n} B";
+    // The same rounding as formatBytes in the interface.
+    private static string Size(long n)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        double v = n;
+        var i = 0;
+        while (v >= 1024 && i < units.Length - 1) { v /= 1024; i++; }
+        return (i == 0 || v >= 100 ? v.ToString("0", System.Globalization.CultureInfo.InvariantCulture) : v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) + " " + units[i];
+    }
 
     private Border Tile(JsonObject t, bool gap)
     {
