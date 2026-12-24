@@ -18,9 +18,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Recast.Host\Recast.Host.csproj" />
-    <TrimmerRootAssembly Include="Recast.Host" />
+    <TrimmerRootAssembly Include="Recast.Host" RootMode="All" />
     <PackageReference Include="Xamarin.AndroidX.Core" Version="1.17.0.2" />
-    <Reference Include="Mono.Android.Export" />
   </ItemGroup>
   <!-- The interface, built by "npm run build" in web/. The marketing page and the offline worker stay out. -->
   <ItemGroup>
