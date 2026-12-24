@@ -17,8 +17,9 @@ const screen = (name) => { try { execFileSync(checks, ["screen", join(shots, nam
 
 const t0 = Date.now();
 start();
-const browser = await until(() => chromium.connectOverCDP("http://127.0.0.1:9222"), 60000);
-if (!browser) { screen("no-window.png"); console.log("FAIL the window never opened"); process.exit(1); }
+let why = "";
+const browser = await until(() => chromium.connectOverCDP("http://127.0.0.1:9222").catch((e) => { why = e.message; return null; }), 60000);
+if (!browser) { screen("no-window.png"); console.log("FAIL the window could not be reached:", why.slice(0, 600)); process.exit(1); }
 const page = await until(() => browser.contexts().flatMap((c) => c.pages()).find((p) => p.url().includes("/app/")));
 page.on("pageerror", (e) => ok("no script errors", false, e.message));
 await page.waitForSelector("h1, h2", { timeout: 30000 });

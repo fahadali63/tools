@@ -21,6 +21,7 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
     <Resource Include="Fonts\*.ttf" />
     <Resource Include="Recast.ico" />
+    <Resource Include="mark.png" />
     <InternalsVisibleTo Include="Recast.Windows.Checks" />
     <!-- WinForms is only here for the notification-area icon. -->
     <Using Remove="System.Windows.Forms" />

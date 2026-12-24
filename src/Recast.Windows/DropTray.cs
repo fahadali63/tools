@@ -279,7 +279,7 @@ internal sealed class DropTray : Window
     private Border Peek()
     {
         var row = new DockPanel();
-        var orb = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(22), Background = _theme.FoilBrush(), Child = DropMark(22), Margin = new Thickness(0, 0, 12, 0) };
+        var orb = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(22), Background = _theme.FoilBrush(), Child = DropMark(27), Margin = new Thickness(0, 0, 12, 0) };
         DockPanel.SetDock(orb, Dock.Left);
         var key = Kbd("Ctrl Shift Space");
         key.Margin = new Thickness(0, 0, 8, 0);
@@ -290,20 +290,12 @@ internal sealed class DropTray : Window
         return Panel(row, 32, new Thickness(8.5), 380, foil: true);
     }
 
-    /// <summary>The Recast drop.</summary>
-    private Viewbox DropMark(double size) => new()
+    private static Image DropMark(double height)
     {
-        Width = size, Height = size,
-        Child = new Canvas
-        {
-            Width = 100, Height = 100,
-            Children =
-            {
-                new Path { Fill = _theme.FoilBrush(), Stroke = new SolidColorBrush(Color.FromArgb(160, 255, 255, 255)), StrokeThickness = 3, Data = Geometry.Parse("M50 4 C50 4 16 40 16 62 C16 71.0174 19.5821 79.6654 25.9584 86.0416 C32.3346 92.4179 40.9826 96 50 96 C59.0174 96 67.6654 92.4179 74.0416 86.0416 C80.4179 79.6654 84 71.0174 84 62 C84 40 50 4 50 4 Z") },
-                new Path { Fill = Theme.B("#140B26"), Data = Geometry.Parse("M50 82 C50 82 38.5 69 38.5 58 C38.5 54.95 39.7116 52.0249 41.8683 49.8683 C44.0249 47.7116 46.95 46.5 50 46.5 C53.05 46.5 55.9751 47.7116 58.1317 49.8683 C60.2884 52.0249 61.5 54.95 61.5 58 C61.5 69 50 82 50 82 Z") },
-            },
-        },
-    };
+        var mark = new Image { Height = height, Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Recast;component/mark.png")), HorizontalAlignment = HorizontalAlignment.Center };
+        RenderOptions.SetBitmapScalingMode(mark, BitmapScalingMode.HighQuality);
+        return mark;
+    }
 
     private DockPanel Head(string title, string text, string? kind, Action close)
     {
@@ -448,7 +440,7 @@ internal sealed class DropTray : Window
         _percent.TextAlignment = TextAlignment.Right;
         DockPanel.SetDock(_percent, Dock.Right);
         row.Children.Add(_percent);
-        _bar = new Border { Height = 10, CornerRadius = new CornerRadius(5), Background = _theme.FoilBrush(true), HorizontalAlignment = HorizontalAlignment.Left };
+        _bar = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Background = _theme.FoilBrush(true), HorizontalAlignment = HorizontalAlignment.Left };
         row.Children.Add(new Border { Height = 10, CornerRadius = new CornerRadius(5), Background = Theme.B(_theme.Sunken), Child = _bar, VerticalAlignment = VerticalAlignment.Center });
         stack.Children.Add(row);
         var foot = new DockPanel { Margin = new Thickness(0, 18, 0, 0) };

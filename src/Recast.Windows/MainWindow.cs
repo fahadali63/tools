@@ -33,7 +33,7 @@ internal sealed class MainWindow : Window
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         // A thin strip above the page keeps the window's top edge for resizing.
-        Content = _edge = new System.Windows.Controls.Border { Child = _web, Padding = new Thickness(0, 4, 0, 0) };
+        Content = _edge = new System.Windows.Controls.Border { Child = _web, Padding = new Thickness(0, 2, 0, 0) };
         Paint(Theme.Of("prism", IsWindowsDark() ? "dark" : "light"));
         SourceInitialized += (_, _) =>
         {
@@ -41,7 +41,7 @@ internal sealed class MainWindow : Window
             HwndSource.FromHwnd(_hwnd)!.AddHook(Hook);
             Native.SetWindowPos(_hwnd, 0, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE | Native.SWP_FRAMECHANGED);
         };
-        StateChanged += (_, _) => _edge.Padding = new Thickness(0, WindowState == WindowState.Maximized ? 0 : 4, 0, 0);
+        StateChanged += (_, _) => _edge.Padding = new Thickness(0, WindowState == WindowState.Maximized ? 0 : 2, 0, 0);
         Closing += (_, e) => { if (!KeepRunning) return; e.Cancel = true; Hide(); HiddenByUser?.Invoke(); };
         host.Send += m => Dispatcher.BeginInvoke(() => Post(m));
     }
@@ -61,7 +61,7 @@ internal sealed class MainWindow : Window
     {
         new WindowInteropHelper(this).EnsureHandle();
         // Conversions go on while the window is hidden in the notification area.
-        var options = new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding --disable-features=msSmartScreenProtection") { AreBrowserExtensionsEnabled = false };
+        var options = new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding " + Environment.GetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS")) { AreBrowserExtensionsEnabled = false };
         var env = await CoreWebView2Environment.CreateAsync(null, dataFolder, options);
         await _web.EnsureCoreWebView2Async(env);
         var core = _web.CoreWebView2;
@@ -155,7 +155,7 @@ internal sealed class MainWindow : Window
             case Native.WM_NCHITTEST when WindowState != WindowState.Maximized:
             {
                 var p = PointFromScreen(new Point((short)(l & 0xffff), (short)((l >> 16) & 0xffff)));
-                if (p.Y is >= 0 and < 5 && p.X >= 0 && p.X <= ActualWidth) { handled = true; return p.X < 10 ? 13 : p.X > ActualWidth - 26 ? 14 : 12; }
+                if (p.Y is >= 0 and < 3 && p.X >= 0 && p.X <= ActualWidth) { handled = true; return p.X < 10 ? 13 : p.X > ActualWidth - 26 ? 14 : 12; }
                 break;
             }
             case Native.WM_HOTKEY: HotkeyPressed?.Invoke(); handled = true; break;
