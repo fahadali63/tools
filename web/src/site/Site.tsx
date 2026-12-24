@@ -1,12 +1,9 @@
-import { ArrowDown, ArrowRight, Check, ChartColumn, Inbox, Moon, MousePointer2, Plus, ShieldCheck, Smartphone, Sun, WifiOff } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, ChartColumn, Inbox, MousePointer2, Plus, ShieldCheck, Smartphone, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { patchSettings, settings } from "../core/store";
 import { EXTENSIONS, formatBytes, type Category } from "../lib/formats";
-import { CATEGORY_VAR, FileBadge, Folder, Glyph, Lockup, Mark } from "../ui/art";
+import { CATEGORY_VAR, FileBadge, Folder, Glyph, Mark } from "../ui/art";
 import { actionIcon } from "../ui/icons";
-
-const APP = `${import.meta.env.BASE_URL}app/`;
-const REPO = "https://github.com/fahadali63/tools";
+import { APP, DOWNLOAD, Frame } from "./Frame";
 
 type Sample = { cat: Category; name: string; meta: string; tiles: [string, string, Category][]; acts: [string, string][]; out: string };
 const SAMPLES: Sample[] = [
@@ -73,27 +70,15 @@ const FAQ: [string, string][] = [
 ];
 
 export function Site() {
-  const { mode } = settings.use();
-  const dark = document.documentElement.dataset.mode === "dark";
-  const drop = (e: React.DragEvent) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); if (e.type === "drop") location.href = APP; } };
   return (
-    <div className="relative overflow-clip pb-10 pt-4" onDragOver={drop} onDrop={drop} data-m={mode}>
-      <div className="site-glows" aria-hidden><i style={{ width: 760, height: 760, left: "-12%", top: -240, background: "var(--foil-1)" }} /><i style={{ width: 760, height: 760, right: "-8%", top: -260, background: "var(--foil-2)" }} /><i style={{ width: 680, height: 620, left: "4%", top: 420, background: "var(--foil-3)" }} /><i style={{ width: 640, height: 560, right: "2%", top: 500, background: "var(--foil-4)" }} /></div>
-      <div className="wrap relative">
-        <header className="site-nav glass">
-          <a href="#top" className="flex text-ink-1" aria-label="Recast"><Lockup size={26} /></a>
-          <nav className="flex flex-1 justify-center gap-7" aria-label="Main"><a className="link" href="#formats">Formats</a><a className="link" href="#private">Privacy</a><a className="link" href="#apps">Apps</a><a className="link" href="#questions">Questions</a></nav>
-          <button className="icon-btn" style={{ width: 44, height: 44 }} aria-label={dark ? "Light mode" : "Dark mode"} onClick={() => patchSettings({ mode: dark ? "light" : "dark" })}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
-          <a className="btn btn-secondary" href={APP}>Open Recast</a>
-        </header>
-
+    <Frame>
         <main id="top">
           <section className="relative pt-[92px] text-center max-[760px]:pt-16">
             <div className="pointer-events-none absolute left-0 top-10 max-[1080px]:hidden" aria-hidden><div className="float-a -rotate-12"><Folder category="video" width={150} /></div></div>
             <div className="pointer-events-none absolute right-0 top-6 max-[1080px]:hidden" aria-hidden><div className="float-b rotate-12"><Folder category="pdf" width={164} /></div></div>
             <h1 className="display mx-auto max-w-[900px]">Drop anything.<br />Get anything.</h1>
             <p className="lead mx-auto mt-7 max-w-[560px]">Recast turns photos, PDFs, video, audio and spreadsheets into the format you need. It all happens on your device.</p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3"><a className="btn btn-primary btn-l" href={APP}>Drop a file<ArrowRight size={18} /></a><a className="btn btn-glass btn-l" href="#apps">Get the apps</a></div>
+            <div className="mt-9 flex flex-wrap justify-center gap-3"><a className="btn btn-primary btn-l" href={APP}>Drop a file<ArrowRight size={18} /></a><a className="btn btn-glass btn-l" href={DOWNLOAD}>Get the apps</a></div>
             <div className="mt-16"><Demo /></div>
           </section>
 
@@ -128,8 +113,8 @@ export function Site() {
             <h2 className="title">Use it where your files are.</h2>
             <div className="mt-12 grid gap-4 min-[960px]:grid-cols-3">
               <Platform icon={<Mark size={30} />} name="In the browser" text="Nothing to install. Works on Windows, Mac, Linux, iPhone and Android, and keeps working offline." points={["All everyday formats", "Watched folders in Chrome and Edge", "Add it to your home screen"]} cta={<a className="btn btn-primary w-full" href={APP}>Open Recast<ArrowRight size={16} /></a>} best />
-              <Platform icon={<MousePointer2 size={22} />} name="Windows" text="A drop tray that wakes when you pick up a file, and bigger engines that work straight from disk." points={["Right-click any file in Explorer", "Ctrl Shift Space from any app", "Hundreds more tools"]} cta={<a className="btn btn-glass w-full" href={`${REPO}/releases`}>See releases</a>} />
-              <Platform icon={<Smartphone size={22} />} name="Android" text="Share a photo or document to Recast from any app and get it back in the format you need." points={["In the share menu", "Images, PDFs, video, audio and data", "Works offline, no account"]} cta={<a className="btn btn-glass w-full" href={`${REPO}/releases`}>See releases</a>} />
+              <Platform icon={<MousePointer2 size={22} />} name="Windows" text="A drop tray that wakes when you pick up a file, and bigger engines that work straight from disk." points={["Right-click any file in Explorer", "Ctrl Shift Space from any app", "Hundreds more tools"]} cta={<a className="btn btn-glass w-full" href={`${DOWNLOAD}#windows`}>Get it for Windows</a>} />
+              <Platform icon={<Smartphone size={22} />} name="Android" text="Share a photo or document to Recast from any app and get it back in the format you need." points={["In the share menu", "Images, PDFs, video, audio and data", "Works offline, no account"]} cta={<a className="btn btn-glass w-full" href={`${DOWNLOAD}#android`}>Get it for Android</a>} />
             </div>
           </section>
 
@@ -137,9 +122,7 @@ export function Site() {
 
           <section className="section"><div className="relative overflow-hidden rounded-[40px] px-8 py-20 text-center text-[#140b26] max-[760px]:rounded-[30px]" style={{ background: "var(--foil)" }}><div className="mx-auto w-[170px]"><Folder width={170} /></div><h2 className="title mt-8">Got a file that won't open?</h2><a className="btn btn-secondary btn-l mt-8 bg-[#140b26]! text-white!" href={APP}>Drop it in Recast<ArrowRight size={18} /></a></div></section>
         </main>
-        <footer className="mt-16 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line-2 py-8 text-ink-2"><span className="flex text-ink-1"><Lockup size={20} /></span><span className="body-s flex-1">Everything runs on your device.</span><a className="body-s text-ink-2" href={APP}>Web app</a><a className="body-s text-ink-2" href={REPO}>Source</a></footer>
-      </div>
-    </div>
+    </Frame>
   );
 }
 

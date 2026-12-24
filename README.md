@@ -89,9 +89,10 @@ tools/
 ├── web/                          the interface, the website and the web app
 │   ├── index.html                website, served at /
 │   ├── app/index.html            web app, served at /app/
+│   ├── download/index.html       download page, served at /download/
 │   ├── src/
 │   │   ├── index.css             colours, type and shapes: light and dark, two looks
-│   │   ├── site/                 the landing page
+│   │   ├── site/                 the landing page and the download page
 │   │   ├── pages/                Drop, Queue, History, Tools, Insights, Watched, Engines, Settings, Welcome
 │   │   ├── ui/                   shared parts: tray, rows, sidebar, folder art, icons
 │   │   ├── core/                 queue, settings, history, and the link to the browser or the apps
@@ -129,7 +130,8 @@ tools/
 │
 ├── brand/                        the app icon in every size
 ├── docs/                         research notes and this README's pictures
-└── .github/workflows/            ci.yml builds and tests, web.yml publishes the site from main
+└── .github/workflows/            ci.yml builds and tests, web.yml publishes the site from main,
+                                  release.yml publishes the files of a passed run, started by hand
 ```
 
 **Where to start:** a colour or a button is in `web/src/index.css` and `web/src/ui`. A new conversion is a class in

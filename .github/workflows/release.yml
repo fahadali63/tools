@@ -1,0 +1,41 @@
+name: Release
+
+# Publishes the Windows and Android files of a CI run that passed. Started by hand, never by a push.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "CI run to release (the number in its address)"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run_id }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Only a green CI run of main
+        run: |
+          gh api "repos/$REPO/actions/runs/$RUN" > run.json
+          jq -e '.path == ".github/workflows/ci.yml" and .conclusion == "success" and .head_branch == "main" and .event == "push"' run.json
+          echo "VERSION=1.0.$(jq .run_number run.json)" >> "$GITHUB_ENV"
+          echo "COMMIT=$(jq -r .head_sha run.json)" >> "$GITHUB_ENV"
+      - name: The files that were tested
+        run: |
+          gh run download "$RUN" -R "$REPO" -n "Recast-$VERSION-windows" -n "Recast-$VERSION-android" -D files
+          mkdir out
+          find files -name "*-Setup.exe" -exec cp {} out/Recast-Setup.exe \;
+          find files -name "*-portable.zip" -exec cp {} out/Recast-portable.zip \;
+          find files -name "*.apk" -exec cp {} out/Recast.apk \;
+          test "$(ls out | wc -l)" = 3
+          (cd out && sha256sum Recast* | tee SHA256SUMS.txt)
+      - name: Release
+        run: |
+          printf '%s\n' "**Windows 10 or 11:** Recast-Setup.exe, or Recast-portable.zip to run it without installing." "**Android 8 or later:** Recast.apk." > notes.md
+          gh release create "v$VERSION" out/* -R "$REPO" --target "$COMMIT" --title "Recast $VERSION" --notes-file notes.md --latest

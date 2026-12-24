@@ -30,5 +30,5 @@ self.addEventListener("fetch", (e) => {
   if (url.pathname.includes("/assets/")) { e.respondWith(keep(CACHE, e.request)); return; }
   // Pages: from the network, so updates arrive, or the kept copy without a connection.
   e.respondWith(fetch(e.request).catch(async () =>
-    (await caches.match(e.request, { ignoreSearch: true })) || caches.match(at(url.pathname.includes("/app") ? "app/" : "./"))));
+    (await caches.match(e.request, { ignoreSearch: true })) || caches.match(at(url.pathname.includes("/app") ? "app/" : url.pathname.includes("/download") ? "download/" : "./"))));
 });

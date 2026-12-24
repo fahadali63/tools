@@ -32,7 +32,7 @@ if (!(await page.waitForSelector("h1, h2", { timeout: 45000 }).catch(() => null)
 await wait(2500);
 picture("android-1-first-run");
 await page.evaluate(() => { localStorage["recast.settings"] = JSON.stringify({ onboarded: true, name: "" }); location.hash = "#/drop"; location.reload(); });
-await page.waitForSelector(".tabbar, nav"); await wait(1500);
+await page.waitForSelector(".tabbar"); await wait(1500);
 picture("android-2-drop");
 
 async function share(name, label, expect, ms = 60000) {
