@@ -1,7 +1,7 @@
 <!doctype html><html data-look="prism" data-mode="light"><body style="margin:0"><div id="r"></div>
 <script type="module">
 import "/src/index.css"; import { createElement as h } from "react"; import { createRoot } from "react-dom/client"; import { Mark } from "/src/ui/art.tsx";
-const q = new URLSearchParams(location.search), s = +q.get("s"), full = q.has("full"), small = s < 40;
+const q = new URLSearchParams(location.search), s = +q.get("s"), full = q.has("full"), small = s < 40, part = q.get("part");
 document.body.style.background = document.documentElement.style.background = "transparent";
-createRoot(document.getElementById("r")).render(h("div", { style: { width: s, height: s, borderRadius: full ? 0 : s * .233, background: "var(--foil)", boxShadow: full ? "none" : `inset 0 ${s*.011}px ${s*.011}px rgb(255 255 255 / .8)`, display: "grid", placeItems: "center" } }, h(Mark, { size: s * (full ? .5 : small ? .8 : .622) })));
+createRoot(document.getElementById("r")).render(h("div", { style: { width: s, height: s, borderRadius: full ? 0 : s * .233, background: part === "front" ? "none" : "var(--foil)", boxShadow: full ? "none" : `inset 0 ${s*.011}px ${s*.011}px rgb(255 255 255 / .8)`, display: "grid", placeItems: "center" } }, part === "back" ? null : h(Mark, { size: s * (part === "front" ? .46 : full ? .5 : small ? .8 : .622) })));
 </script></body></html>

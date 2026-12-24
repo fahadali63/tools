@@ -4,6 +4,7 @@
   <Project Path="src/Tools.Cli/Tools.Cli.csproj" />
   <Project Path="src/Recast.Host/Recast.Host.csproj" />
   <Project Path="tests/Recast.Server/Recast.Server.csproj" />
+  <!-- src/Recast.Android is left out: it needs the Android workload. -->
   <Project Path="src/Recast.Windows/Recast.Windows.csproj" />
   <Project Path="tests/Tools.Core.Tests/Tools.Core.Tests.csproj" />
   <Project Path="tests/Recast.Windows.Checks/Recast.Windows.Checks.csproj" />

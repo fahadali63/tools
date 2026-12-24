@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, Check, CircleAlert, Copy, Download, FolderOpen, Plus, RotateCw, Share2, ShieldCheck, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, Check, CircleAlert, Copy, Download, ExternalLink, FolderOpen, Plus, RotateCw, Share2, ShieldCheck, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { backend } from "../core/backend";
 import { cancelGroup, enqueue, jobs, leftText, retry, secondsLeft, type Job } from "../core/jobs";
@@ -265,7 +265,7 @@ function Finished({ list, close, onRetry }: { list: Job[]; close: () => void; on
       <div className="flex items-center gap-2">
         {outputs.length === 1 && isText(outputs[0]) && <FolderButton icon={Copy} label="Copy the text" onClick={() => void copyText(outputs[0])} />}
         {backend.caps.share && <FolderButton icon={Share2} label="Share" onClick={() => void backend.share(outputs).catch((e) => toast(e.message, "bad"))} />}
-        {backend.caps.reveal ? <FolderButton icon={FolderOpen} label="Show in Explorer" onClick={() => void backend.reveal(outputs[0])} /> : <FolderButton icon={Download} label={saves ? "Download again" : "Download"} onClick={() => void backend.save(outputs, list[0].route)} />}
+        {backend.caps.reveal ? <FolderButton icon={FolderOpen} label="Show in Explorer" onClick={() => void backend.reveal(outputs[0])} /> : backend.kind === "android" ? <FolderButton icon={ExternalLink} label="Open" onClick={() => void backend.open(outputs[0]).catch((e) => toast(e.message, "bad"))} /> : <FolderButton icon={Download} label={saves ? "Download again" : "Download"} onClick={() => void backend.save(outputs, list[0].route)} />}
         <button className="btn btn-glass btn-s h-10!" onClick={() => void again()}>Convert another</button>
         <IconButton icon={X} label="Close" onClick={close} data-autofocus />
       </div>

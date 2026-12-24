@@ -129,7 +129,7 @@ export function Site() {
             <div className="mt-12 grid gap-4 min-[960px]:grid-cols-3">
               <Platform icon={<Mark size={30} />} name="In the browser" text="Nothing to install. Works on Windows, Mac, Linux, iPhone and Android, and keeps working offline." points={["All everyday formats", "Watched folders in Chrome and Edge", "Add it to your home screen"]} cta={<a className="btn btn-primary w-full" href={APP}>Open Recast<ArrowRight size={16} /></a>} best />
               <Platform icon={<MousePointer2 size={22} />} name="Windows" text="A drop tray that wakes when you pick up a file, and bigger engines that work straight from disk." points={["Right-click any file in Explorer", "Ctrl Shift Space from any app", "Hundreds more tools"]} cta={<a className="btn btn-glass w-full" href={`${REPO}/releases`}>See releases</a>} />
-              <Platform icon={<Smartphone size={22} />} name="Android" text="Share a photo or document to Recast from any app and get it back in the format you need." points={["In the share menu", "Images, PDFs, documents and data", "No account"]} cta={<a className="btn btn-glass w-full" href={`${REPO}/releases`}>See releases</a>} />
+              <Platform icon={<Smartphone size={22} />} name="Android" text="Share a photo or document to Recast from any app and get it back in the format you need." points={["In the share menu", "Images, PDFs, video, audio and data", "Works offline, no account"]} cta={<a className="btn btn-glass w-full" href={`${REPO}/releases`}>See releases</a>} />
             </div>
           </section>
 

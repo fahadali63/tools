@@ -94,3 +94,71 @@ jobs:
         with:
           name: Recast-${{ env.VERSION }}-windows-screenshots
           path: out/shots/*.png
+
+  android-app:
+    # The Android build: an APK to install directly on a phone. It is installed on an emulator and really used.
+    runs-on: ubuntu-latest
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Interface
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - run: dotnet workload install android
+      - name: Android SDK parts
+        run: dotnet build src/Recast.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory=$ANDROID_HOME -p:AcceptAndroidSDKLicenses=True
+      - name: Build APK
+        run: |
+          dotnet publish src/Recast.Android -c Release -p:AndroidSdkDirectory=$ANDROID_HOME \
+            -p:ApplicationDisplayVersion=$VERSION -p:ApplicationVersion=${{ github.run_number }} -o publish/android
+          mkdir -p dist
+          cp publish/android/*-Signed.apk "dist/Recast-$VERSION-android.apk"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Recast-${{ env.VERSION }}-android
+          path: dist/*.apk
+          compression-level: 0
+      - name: Test programs
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix tests/android playwright-core@1.56.1
+          pip install --quiet --break-system-packages pillow pillow-heif openpyxl pypdf
+          sudo apt-get install -y -q ffmpeg > /dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Use the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          ram-size: 4096M
+          disable-animations: true
+          script: node tests/android/app.mjs dist/Recast-$VERSION-android.apk out
+      - name: Open every result with other programs
+        if: ${{ !cancelled() }}
+        run: python tests/verify.py out/results
+      - name: Contact sheet in the log
+        if: ${{ !cancelled() }}
+        run: python tests/windows/sheet.py out/shots
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: Recast-${{ env.VERSION }}-android-screenshots
+          path: out/shots/*.png

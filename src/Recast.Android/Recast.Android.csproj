@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Recast.Droid</RootNamespace>
+    <AssemblyName>Recast.Android</AssemblyName>
+    <ApplicationId>com.recast.converter</ApplicationId>
+    <ApplicationTitle>Recast</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- The host's messages and the converters are found by reflection; trimming them away saves little. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Recast.Host\Recast.Host.csproj" />
+    <TrimmerRootAssembly Include="Recast.Host" />
+    <PackageReference Include="Xamarin.AndroidX.Core" Version="1.17.0.2" />
+    <Reference Include="Mono.Android.Export" />
+  </ItemGroup>
+  <!-- The interface, built by "npm run build" in web/. The marketing page and the offline worker stay out. -->
+  <ItemGroup>
+    <WebFile Include="..\..\web\dist\**\*" Exclude="..\..\web\dist\index.html;..\..\web\dist\sw.js;..\..\web\dist\manifest.webmanifest" />
+    <AndroidAsset Include="@(WebFile)" LogicalName="web/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="CheckWeb" BeforeTargets="Publish" Condition="!Exists('..\..\web\dist\app\index.html')">
+    <Error Text="Build the interface first: cd web, npm ci, npm run build." />
+  </Target>
+</Project>
